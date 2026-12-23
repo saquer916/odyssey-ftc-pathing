@@ -160,6 +160,19 @@ public class SimulatorTest {
         assertTrue(Math.abs(last.trueX) < 1.0);
     }
 
+    @Test public void turningDoesNotTurnTheMomentum() {
+        // Coasting along +x while spinning, with nothing to push it: zero power on FLOAT, no friction.
+        DrivePhysics robot = new DrivePhysics(SimConfig.defaults().set("motor.frictionN=0").set("field.walls=false"));
+        robot.vx = 1.0;
+        robot.omega = 3.0;
+        for (int i = 0; i < 2000; i++) robot.step(0.0005, new double[4], new boolean[4], i * 0.0005);
+        assertEquals(3.0, robot.heading, 1e-6);
+        double fieldVx = robot.vx * Math.cos(robot.heading) - robot.vy * Math.sin(robot.heading);
+        double fieldVy = robot.vx * Math.sin(robot.heading) + robot.vy * Math.cos(robot.heading);
+        assertEquals(1.0, fieldVx, 1e-6);
+        assertEquals(0.0, fieldVy, 1e-6);
+    }
+
     @Test public void nanPowerArrivesAsZero() {
         ConstantPower.power = 0.0;
         Simulation sim = run(SendsNaN.class, 1);

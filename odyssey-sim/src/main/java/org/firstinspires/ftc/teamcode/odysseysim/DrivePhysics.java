@@ -100,9 +100,13 @@ final class DrivePhysics {
         }
 
         double[] v = solve3(m, rhs);
-        vx = v[0];
-        vy = v[1];
         omega = v[2];
+        // The robot turns by omega * dt but its momentum doesn't, so in the robot frame the velocity
+        // turns the other way. Done before moving, so SimPinpoint integrates the same velocity.
+        double cos = Math.cos(omega * dt);
+        double sin = Math.sin(omega * dt);
+        vx = v[0] * cos + v[1] * sin;
+        vy = -v[0] * sin + v[1] * cos;
         batteryVoltage = openCircuitVoltage - internalResistance * Math.max(0, drawn);
 
         double midHeading = heading + 0.5 * omega * dt;
