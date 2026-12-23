@@ -5,11 +5,32 @@ how fast to drive along it (respecting acceleration, braking and how sharp the c
 drives it with kS / kV / kA feedforward plus PID corrections, using a goBILDA Pinpoint for
 odometry. It comes with a simulator that runs your OpModes on a model of the robot.
 
-> **Status: early, and under active development on the [`test`](https://github.com/saquer916/odyssey/tree/test) branch.**
-> The follower has been debugged and tuned in the simulator, but it hasn't been proven on a real
-> robot or in competition yet, and it's missing features that mature libraries like
-> [Pedro Pathing](https://pedropathing.com) have (see [Roadmap](#roadmap)). `main` still holds the
-> original code, before those fixes — see [Branches](#branches).
+> **Status: early.** Both followers have been debugged and tuned in the simulator, but they haven't
+> been proven on a real robot or in competition yet, and Odyssey is missing features that mature
+> libraries like [Pedro Pathing](https://pedropathing.com) have (see [Roadmap](#roadmap)).
+
+## Add it to your project
+
+1. In `build.dependencies.gradle`, add JitPack to `repositories` (if it isn't there already) and
+   Odyssey to `dependencies`:
+
+   ```gradle
+   repositories {
+       maven { url = 'https://jitpack.io' }
+   }
+
+   dependencies {
+       implementation 'com.github.saquer916:odyssey-ftc-pathing:v0.1.0'
+   }
+   ```
+
+2. The library is plain Java, so the files that talk to the hardware aren't in it. Copy these three
+   into `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/`, keeping their folders:
+   [`drive/MecanumDrive.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/drive/MecanumDrive.java),
+   [`localization/PinpointLocalizer.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/PinpointLocalizer.java) and
+   [`localization/GoBildaPinpointDriver.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/GoBildaPinpointDriver.java).
+3. Sync Gradle, then [set up and tune your robot](#setting-up-and-tuning-a-robot). The OpModes for
+   that are in [`opmodes/`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes).
 
 ## What's in this repo
 
@@ -17,7 +38,7 @@ odometry. It comes with a simulator that runs your OpModes on a model of the rob
 |---|---|
 | `odyssey-core/` | The library: geometry, Bézier paths, the velocity profile, the follower, PID. Plain Java with no FTC dependencies, so it's unit-tested on a computer. |
 | `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/` | The robot side: `MecanumDrive` (turns the follower's output into motor powers), `PinpointLocalizer`, the goBILDA Pinpoint driver, and OpModes to test and tune with. |
-| [`odyssey-sim/`](https://github.com/saquer916/odyssey/tree/test/odyssey-sim) (on `test`) | The simulator: give it an OpMode `.java` file and it runs it on a modeled robot, then reports where the robot went compared to the path. |
+| [`odyssey-sim/`](odyssey-sim) | The simulator: give it an OpMode `.java` file and it runs it on a modeled robot, then reports where the robot went compared to the path. |
 | `odyssey-gui/` | A small JavaFX tool for dragging a Bézier curve's control points over a picture of the field. |
 | everything else | The FTC SDK project Odyssey lives in (SDK 11.1), plus other team code (an LED panel display, vision, the TRC library). The SDK's own README is in [doc/FTC_SDK_README.md](doc/FTC_SDK_README.md). |
 
@@ -59,6 +80,10 @@ going), or `FaceTargetInterpolator` (keep facing a point). A `Path` chains curve
 **Units and directions.** Millimetres and radians, in the Pinpoint's frame: +X is forward, +Y is
 left, and positive headings turn counter-clockwise. `resetPosAndIMU()` makes wherever the robot is
 the origin.
+
+**Two followers.** This page describes `Follower`. The newer `PathFollower` plans around what the
+motors can do at every point and tracks how far along the path the robot should be; see
+[odyssey-core/README.md](odyssey-core/README.md).
 
 ## Using it in an OpMode
 
@@ -116,7 +141,7 @@ feedforward cancels the minimum speed near the end of a path, and the robot stop
 
 ## Simulator
 
-[`odyssey-sim`](https://github.com/saquer916/odyssey/tree/test/odyssey-sim) runs a real OpMode file
+[`odyssey-sim`](odyssey-sim) runs a real OpMode file
 against a model of the robot: DC motors with friction and braking, battery sag, weaker strafing, a
 noisy Pinpoint, and loop timing that comes from the OpMode's own hardware calls. Its defaults are
 calibrated to the kS / kV / kA measured on this robot.
@@ -127,7 +152,7 @@ calibrated to the kS / kV / kA measured on this robot.
 
 It writes `odyssey-sim/out/<OpMode>/report.html` (the path vs where the robot went, plus speed,
 wheel powers and battery over time) and `trace.csv`. Details are in
-[odyssey-sim/README.md](https://github.com/saquer916/odyssey/blob/test/odyssey-sim/README.md).
+[odyssey-sim/README.md](odyssey-sim/README.md).
 
 **No computer set up for the robot?** A [GitHub Actions workflow](https://github.com/saquer916/odyssey/pull/6)
 runs the tests and simulates every OpMode in `TeamCode/.../odyssey/opmodes/` on each push. Open the
@@ -138,7 +163,7 @@ runs the tests and simulates every OpMode in `TeamCode/.../odyssey/opmodes/` on 
 
 | Branch | What it's for |
 |---|---|
-| `main` | The stable version, and what this page shows. It moves forward only after `test` has been tried on the real robot. Right now it's behind: it still has the original code. |
+| `main` | The stable version, and what this page shows. It moves forward only after `test` has been tried on the real robot. `PathFollower` is the exception: it's here, but has only been simulated so far. |
 | `test` | Where finished work comes together. Every pull request targets `test`; this is the branch to build and try. |
 | `fix/…`, `docs/…`, `ci/…`, `tune/…`, `sample/…` | One change each. They're opened as a pull request into `test` and can be deleted once merged. |
 
@@ -150,16 +175,12 @@ simulator runs on it) → merge into `test` → try it on the robot → merge `t
 Known limits, roughly in order of importance:
 
 - **Real-robot testing.** Everything after the bug fixes has only been checked in the simulator.
-- **Correction along the path.** The follower corrects sideways drift and heading, but nothing
-  tracks *how far along* the path the robot should be. Reaching the end relies on the minimum
-  drive speed rule above.
-- **Speed.** The tuned max velocity is 890 mm/s (about 35 in/s); faster needs the item above.
-- **Loop cost.** Each loop re-solves for the robot's position on the curve several times. It should
-  be computed once.
-- **Features teams expect:** chaining paths, actions partway along a path, holding a position, an
-  "is the path done?" check, tuning OpModes in the library, more localizers, and drawing on a field
-  dashboard.
-- **Publishing** `odyssey-core` as a library (JitPack) so teams don't have to copy it in.
+- **`Follower`'s limits.** It doesn't track *how far along* the path the robot should be, so reaching
+  the end relies on the minimum drive speed rule above, its tuned max velocity is 890 mm/s (about
+  35 in/s), and each loop re-solves for the robot's position several times. `PathFollower` fixes these.
+- **Features teams expect:** actions partway along a path, tuning OpModes in the library, more
+  localizers, and drawing on a field dashboard.
+- **The robot side as a library**, so teams don't have to copy `MecanumDrive` and `PinpointLocalizer`.
 
 ## Contributing
 
@@ -175,7 +196,7 @@ Help is very welcome, especially with the roadmap, and beginners are welcome too
   MIT License in its header.
 - The **TRC library** (`TeamCode/.../trclib/`) is © Titan Robotics Club, under the MIT License in each
   file.
-- `PIDController` is adapted from Charles Grassin's MIT-licensed PID controller. Its original
-  copyright notice still needs to be added back to the file.
+- `PIDController` is adapted from Charles Grassin's [SimplyPID](https://github.com/CGrassin/SimplyPID),
+  under the MIT License.
 - **Odyssey's own code** (`odyssey-core/`, `odyssey-sim/`, `odyssey-gui/` and `TeamCode/.../odyssey/`)
   is under the MIT License in [LICENSE-ODYSSEY](LICENSE-ODYSSEY).
