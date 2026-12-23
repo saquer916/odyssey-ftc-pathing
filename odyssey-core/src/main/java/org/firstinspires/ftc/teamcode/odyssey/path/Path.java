@@ -23,6 +23,11 @@ public class Path {
         return totalLength;
     }
 
+    // for PathTable
+    BezierCurve[] getCurves() {
+        return curves;
+    }
+
     public Pose2d getPointOnPath(double distance) {
         double dist = distance;
         if (dist <= 0) return new Pose2d(curves[0].getPoint(0), curves[0].getHeadingAtT(0));

@@ -91,4 +91,17 @@ public class MecanumDrive {
         leftBack.setPower(p_BL);
         rightBack.setPower(p_BR);
     }
+
+    // For PathFollower, which already does the voltage compensation. Order: left front, right front, left
+    // back, right back.
+    public void setPowers(double[] powers) {
+        leftFront.setPower(powers[0]);
+        rightFront.setPower(powers[1]);
+        leftBack.setPower(powers[2]);
+        rightBack.setPower(powers[3]);
+    }
+
+    public double getVoltage() {
+        return voltageSensor.getVoltage();
+    }
 }
