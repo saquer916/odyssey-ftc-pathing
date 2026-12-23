@@ -5,32 +5,61 @@ how fast to drive along it (respecting acceleration, braking and how sharp the c
 drives it with kS / kV / kA feedforward plus PID corrections, using a goBILDA Pinpoint for
 odometry. It comes with a simulator that runs your OpModes on a model of the robot.
 
-> **Status: early.** Both followers have been debugged and tuned in the simulator, but they haven't
-> been proven on a real robot or in competition yet, and Odyssey is missing features that mature
-> libraries like [Pedro Pathing](https://pedropathing.com) have (see [Roadmap](#roadmap)).
+> **Heads up: this is still early.** It works well in the simulator, but it hasn't been proven on a
+> real robot or at a competition yet. If you need something solid today,
+> [Pedro Pathing](https://pedropathing.com) is more mature and does more. What's still missing is in the
+> [roadmap](#roadmap).
 
 ## Add it to your project
 
-1. In `build.dependencies.gradle`, add JitPack to `repositories` (if it isn't there already) and
-   Odyssey to `dependencies`:
+Odyssey is on JitPack, so you don't have to download anything yourself. Open
+`build.dependencies.gradle` and add these two lines. A lot of FTC projects already have the first one.
 
-   ```gradle
-   repositories {
-       maven { url = 'https://jitpack.io' }
-   }
+```gradle
+repositories {
+    maven { url = 'https://jitpack.io' }
+}
 
-   dependencies {
-       implementation 'com.github.saquer916:odyssey-ftc-pathing:v0.1.0'
-   }
-   ```
+dependencies {
+    implementation 'com.github.saquer916:odyssey-ftc-pathing:v0.1.0'
+}
+```
 
-2. The library is plain Java, so the files that talk to the hardware aren't in it. Copy these three
-   into `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/`, keeping their folders:
-   [`drive/MecanumDrive.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/drive/MecanumDrive.java),
-   [`localization/PinpointLocalizer.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/PinpointLocalizer.java) and
-   [`localization/GoBildaPinpointDriver.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/GoBildaPinpointDriver.java).
-3. Sync Gradle, then [set up and tune your robot](#setting-up-and-tuning-a-robot). The OpModes for
-   that are in [`opmodes/`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes).
+Then sync Gradle. When there's a new version, swap `v0.1.0` for the newest
+[tag](https://github.com/saquer916/odyssey-ftc-pathing/tags).
+
+That gets you all the path-following math, but nothing that talks to your motors or your Pinpoint yet,
+because the library doesn't use the FTC SDK at all. For that part, copy these three files into
+`TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/`, in the same `drive` and
+`localization` folders they're in here:
+
+- [`drive/MecanumDrive.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/drive/MecanumDrive.java)
+- [`localization/PinpointLocalizer.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/PinpointLocalizer.java)
+- [`localization/GoBildaPinpointDriver.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/GoBildaPinpointDriver.java)
+
+### Your first run
+
+Take it slow. The numbers in our OpModes were measured on our robot, so measure your own first.
+[Setting up and tuning a robot](#setting-up-and-tuning-a-robot) goes through it step by step, and the
+OpModes you need are in [`opmodes/`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes).
+
+Once steps 1 to 3 there are done, put your `kS`, `kV` and `kA` into
+[`FastPath`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes/FastPath.java). Change
+`lX` and `lY` too: they're how far your wheels are from the middle of the robot in mm, front to back and
+side to side.
+
+Then run it. It needs about 1.3 m clear in front of the robot and 1 m to its left. It starts at 40% speed
+on purpose. If the robot goes where it should, change `PACE` to 0.7, then to 1.
+
+If it does something weird, [open an issue](https://github.com/saquer916/odyssey-ftc-pathing/issues) and
+say what happened. Real robot results are what Odyssey needs most right now.
+
+### Which follower?
+
+There are two. `FastPath` uses `PathFollower`, the newer one. It plans around what your motors can really
+do, and in the simulator it's faster and stays closer to the path. How to use it is in
+[odyssey-core/README.md](odyssey-core/README.md). `Follower` is the older one, and it's what the rest of
+this page is about.
 
 ## What's in this repo
 
@@ -80,10 +109,6 @@ going), or `FaceTargetInterpolator` (keep facing a point). A `Path` chains curve
 **Units and directions.** Millimetres and radians, in the Pinpoint's frame: +X is forward, +Y is
 left, and positive headings turn counter-clockwise. `resetPosAndIMU()` makes wherever the robot is
 the origin.
-
-**Two followers.** This page describes `Follower`. The newer `PathFollower` plans around what the
-motors can do at every point and tracks how far along the path the robot should be; see
-[odyssey-core/README.md](odyssey-core/README.md).
 
 ## Using it in an OpMode
 
