@@ -73,6 +73,8 @@ public class FastPath extends OpMode {
                         new Vector2d(1000, 667), new Vector2d(1000, 800),
                         new ConstantInterpolator(Math.PI / 2)));
         plan = follower.plan(path, drive.getVoltage());
+        // to do something on the way, 600 mm along the path:
+        // plan.at(600, () -> intake.setPower(1));
 
         telemetry.addLine("Odyssey FastPath ready. Needs ~1.3 m clear ahead and ~1 m to the left.");
         telemetry.addData("Planned time (s)", plan.getDuration());
@@ -92,6 +94,7 @@ public class FastPath extends OpMode {
 
         if (follower.isDone() && finishTime == 0) finishTime = timer.seconds();
         telemetry.addData("Pose", localizer.getPose());
+        telemetry.addData("Distance driven (mm)", follower.getDistance());
         telemetry.addData("Distance Remaining", follower.getDistanceRemaining());
         telemetry.addData("End error (mm)", follower.getEndError());
         if (finishTime > 0) telemetry.addData("PATH COMPLETE after (s)", finishTime);

@@ -2,6 +2,9 @@ package com.odysseypathing.path;
 
 import com.odysseypathing.control.MecanumModel;
 
+import java.util.ArrayList;
+import java.util.List;
+
 // VelocityProfile has one top speed and one acceleration for the whole path. This one asks MecanumModel at
 // every point what the motors have left, so it's slower sideways, in turns and near top speed (TOPP-RA).
 public class MotionProfile {
@@ -20,6 +23,9 @@ public class MotionProfile {
     private final double[] fixed = new double[4]; // all but the accelShare part
     private double leastAccel;
     private double mostAccel;
+
+    private final List<Double> actionDistances = new ArrayList<>(); // mm, in order
+    private final List<Runnable> actions = new ArrayList<>();
 
     private static final double TABLE_SPACING = 5; // mm
 
@@ -198,5 +204,27 @@ public class MotionProfile {
         double a = accelIn(i);
         double v = Math.sqrt(Math.max(0, speed[i] * speed[i] + 2 * a * into));
         return time[i] + 2 * into / Math.max(1e-6, speed[i] + v);
+    }
+
+    // Runs action once when the robot gets mm along the path (lower the intake at 600 mm). It runs inside
+    // PathFollower.update(), so keep it short: set a motor or servo, don't wait for it.
+    public MotionProfile at(double mm, Runnable action) {
+        int i = actionDistances.size();
+        while (i > 0 && actionDistances.get(i - 1) > mm) i--;
+        actionDistances.add(i, mm);
+        actions.add(i, action);
+        return this;
+    }
+
+    public int getActionCount() {
+        return actions.size();
+    }
+
+    public double getActionDistance(int i) {
+        return actionDistances.get(i);
+    }
+
+    public void runAction(int i) {
+        actions.get(i).run();
     }
 }

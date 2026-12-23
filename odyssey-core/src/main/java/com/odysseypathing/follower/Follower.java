@@ -29,6 +29,7 @@ public class Follower {
         this.pidTranslational = pidTranslational;
         this.pidHeading = pidHeading;
         this.totalLength = path.getTotalLength();
+        this.lastDistanceRemaining = totalLength;
         this.minDriveSpeed = minDriveSpeed;
         // The profile starts at v = 0, so a robot sitting on the path start is commanded 0 and never
         // leaves; the floor is what gets it moving. On a path shorter than 2 * floorCutoff the cutoff
@@ -89,8 +90,13 @@ public class Follower {
         return new DriveSignal(velocityVector.getX(), velocityVector.getY(), accelVector.getX(), accelVector.getY(), heading);
     }
 
-    // Valid only after at least one update() call — reuses that call's distance query
-    // instead of making the caller run a second heavy getDistanceOnPath() pass.
+    // mm the robot has driven along the path
+    public double getDistance() {
+        return totalLength - lastDistanceRemaining;
+    }
+
+    // As of the last update(). Reuses that call's distance query instead of making the caller run a second
+    // heavy getDistanceOnPath() pass.
     public double getDistanceRemaining() {
         return lastDistanceRemaining;
     }

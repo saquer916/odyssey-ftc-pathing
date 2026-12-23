@@ -52,6 +52,23 @@ public class FollowerStartEndTest {
     }
 
 
+    @Test public void knowsHowFarTheRobotHasDriven() {
+        final Pose2d[] pose = {new Pose2d(0, 0, 0)};
+        Localizer localizer = new Localizer() {
+            @Override public Pose2d getPose() { return pose[0]; }
+            @Override public void update() {}
+        };
+        Path path = straight(3000);
+        Follower follower = new Follower(path, localizer, profileOf(path),
+                new PIDController(0, 0.25, 0, 0.001), new PIDController(0, 2.0, 0, 0.001),
+                MIN_DRIVE_SPEED, FLOOR_CUTOFF);
+        assertEquals(0, follower.getDistance(), EPS);
+        pose[0] = new Pose2d(1200, 5, 0);
+        follower.update(0);
+        assertEquals(1200, follower.getDistance(), 0.1);
+        assertEquals(1800, follower.getDistanceRemaining(), 0.1);
+    }
+
     @Test public void profileAccelAtStartIsLaunchAccel() {
         assertEquals(MAX_ACCEL, profileOf(straight(3000)).getTargetTangentialAcceleration(0), EPS);
     }

@@ -9,8 +9,16 @@ import com.odysseypathing.geometry.Pose2d;
 import com.odysseypathing.geometry.Vector2d;
 import com.odysseypathing.geometry.Velocity2d;
 import com.odysseypathing.localization.Localizer;
+import com.odysseypathing.path.BezierCurve;
 import com.odysseypathing.path.MotionLimits;
+import com.odysseypathing.path.MotionProfile;
+import com.odysseypathing.path.Path;
+import com.odysseypathing.path.heading.ConstantInterpolator;
 import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 public class PathFollowerTest {
     private static final double VOLTS = 12.5;
@@ -86,7 +94,8 @@ public class PathFollowerTest {
         assertTrue("strayed " + worst + " mm", worst < 12);
         assertAtEnd(STILL, 0.5);
         assertTrue(f.isDone());
-        assertEquals(0, f.getDistanceRemaining(), 1e-6);
+        assertEquals(0, f.getDistanceRemaining(), STILL);
+        assertEquals(1, f.getProgress(), 0.005);
     }
 
     @Test public void worksWithoutAVelocitySensor() {
@@ -110,7 +119,7 @@ public class PathFollowerTest {
         f.follow(PathTableTest.samplePath(), VOLTS);
         robot.stuck = true;
         run(f, 1.5);
-        assertTrue("the plan ran away to " + f.getDistance(), f.getDistance() < 120);
+        assertEquals("it never moved", 0, f.getDistance(), 1);
         assertFalse(f.isDone());
         robot.stuck = false;
         assertTrue(run(f, 2.5) < 25);
@@ -173,5 +182,78 @@ public class PathFollowerTest {
         f.follow(PathTableTest.samplePath(), VOLTS); // starts far off, so not done
         run(f, LOOP);
         assertFalse(f.isDone());
+    }
+
+    @Test public void distanceIsWhereTheRobotReallyIs() {
+        PathFollower f = follower();
+        f.follow(PathTableTest.samplePath(), VOLTS);
+        assertEquals(0, f.getDistance(), 0);
+        double before = 0;
+        for (int i = 0; i < 100; i++) {
+            Pose2d pose = robot.getPose(); // what update() is about to read
+            run(f, LOOP);
+            assertEquals(PathTableTest.samplePath().getDistanceOnPath(pose.getPosition()), f.getDistance(), 3);
+            assertTrue(f.getDistance() >= before);
+            before = f.getDistance();
+        }
+    }
+
+    // out 800 mm and back 60 mm to the side, so the two halves are easy to mix up
+    @Test public void distanceIsRightWhereThePathTurnsBack() {
+        ConstantInterpolator ahead = new ConstantInterpolator(0);
+        Path path = new Path(
+                new BezierCurve(new Vector2d(0, 0), new Vector2d(300, 0), new Vector2d(500, 0), new Vector2d(800, 0), ahead),
+                new BezierCurve(new Vector2d(800, 0), new Vector2d(840, 0), new Vector2d(840, 60), new Vector2d(800, 60), ahead),
+                new BezierCurve(new Vector2d(800, 60), new Vector2d(500, 60), new Vector2d(300, 60), new Vector2d(0, 60), ahead));
+        PathFollower f = follower();
+        f.follow(path, VOLTS);
+        while (!f.isDone() && time < 10) {
+            double x = robot.x, y = robot.y;
+            run(f, LOOP);
+            if (x > 780) continue; // in the turn
+            double real = y < 30 ? x : path.getTotalLength() - x;
+            assertEquals(real, f.getDistance(), 15);
+        }
+        assertTrue(f.isDone());
+    }
+
+    @Test public void actionsRunOnceInOrderWhereTheyShould() {
+        List<String> ran = new ArrayList<>();
+        PathFollower f = follower();
+        MotionProfile plan = f.plan(PathTableTest.samplePath(), VOLTS);
+        double length = plan.getTable().getLength();
+        plan.at(length, () -> ran.add("end"))
+                .at(600, () -> ran.add("600 at " + Math.round(f.getDistance() / 30) * 30))
+                .at(0, () -> ran.add("start"));
+        f.follow(plan);
+        run(f, LOOP);
+        assertEquals(Arrays.asList("start"), ran);
+        run(f, 2.5);
+        assertEquals(Arrays.asList("start", "600 at 600", "end"), ran);
+        run(f, 0.5);
+        assertEquals(3, ran.size());
+    }
+
+    @Test public void actionsWaitForARobotThatIsStuck() {
+        int[] ran = new int[1];
+        PathFollower f = follower();
+        f.follow(f.plan(PathTableTest.samplePath(), VOLTS).at(50, () -> ran[0]++));
+        robot.stuck = true;
+        run(f, 1.5);
+        assertEquals(0, ran[0]);
+        robot.stuck = false;
+        run(f, 1);
+        assertEquals(1, ran[0]);
+    }
+
+    @Test public void actionCanStartAnotherPath() {
+        List<String> ran = new ArrayList<>();
+        PathFollower f = follower();
+        MotionProfile next = f.plan(PathTableTest.samplePath(), VOLTS);
+        next.at(0, () -> ran.add("next"));
+        f.follow(f.plan(PathTableTest.samplePath(), VOLTS)
+                .at(0, () -> f.follow(next)).at(0, () -> ran.add("old")));
+        run(f, 3 * LOOP);
+        assertEquals(Arrays.asList("next"), ran);
     }
 }

@@ -26,6 +26,8 @@ public class PathFollower {
     private MotionProfile profile;
     private Pose2d holdPose;
     private double clock;         // s into the plan
+    private double traveled;      // mm along the path, where the robot really is
+    private int nextAction;
     private double previousTime = Double.NaN;
     private double loopTime;      // smoothed, s
     private Pose2d previousPose;
@@ -69,6 +71,8 @@ public class PathFollower {
         table = plan.getTable();
         holdPose = null;
         clock = 0;
+        traveled = 0;
+        nextAction = 0;
         restart();
     }
 
@@ -191,7 +195,30 @@ public class PathFollower {
             sumTurn = clamp(sumTurn + gains.kITurn * errorTurn * dt, gains.maxIntegralTurn);
         }
         checkSettled(pose, timeSeconds);
+        if (profile != null) {
+            measureTraveled(pose);
+            runActions();
+        }
         return powers;
+    }
+
+    // Only goes up, so a bump backward doesn't undo it. The clock waits for the robot, so it's always close to the
+    // plan. Looking further away could find the wrong part of a path that crosses itself or turns back.
+    private void measureTraveled(Pose2d pose) {
+        double planned = profile.getDistance(clock);
+        double from = Math.max(traveled, planned - 3 * gains.patienceBehind);
+        double to = planned + gains.patienceBehind;
+        if (to > from) traveled = Math.max(from, table.getClosestDistance(pose.getX(), pose.getY(), from, to));
+    }
+
+    private void runActions() {
+        MotionProfile plan = profile;
+        // The robot can stop a few mm short, so the ones at the very end also run when the path is done. An
+        // action may start another path, then the rest of this one's don't count anymore.
+        while (profile == plan && nextAction < plan.getActionCount()
+                && (traveled >= plan.getActionDistance(nextAction) || isDone())) {
+            plan.runAction(nextAction++);
+        }
     }
 
     private void measureVelocity(Pose2d pose, double dt) {
@@ -326,9 +353,14 @@ public class PathFollower {
         return !Double.isNaN(settledSince);
     }
 
-    // mm along the path, for things to do on the way (lower the intake at 600 mm)
+    // mm the robot has really driven along the path, see MotionProfile.at() to do something on the way
     public double getDistance() {
-        return profile == null ? 0 : profile.getDistance(clock);
+        return profile == null ? 0 : traveled;
+    }
+
+    // 0 at the start of the path, 1 at the end
+    public double getProgress() {
+        return profile == null || table.getLength() == 0 ? 0 : traveled / table.getLength();
     }
 
     public double getDistanceRemaining() {

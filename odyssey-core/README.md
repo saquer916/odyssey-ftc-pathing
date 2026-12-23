@@ -37,7 +37,8 @@ if (follower.isDone()) { /* follow the next path */ }
 ```
 
 - Keep calling `update()` after the path is done, and it holds the end pose.
-- To do something on the way, compare `follower.getDistance()` with a distance in mm.
+- To do something on the way, add it to the plan: `plan.at(600, () -> intake.setPower(1))` runs once when the robot
+  has driven 600 mm. `follower.getDistance()` and `getProgress()` (0 to 1) say how far along it really is.
 - `follower.hold(pose)` goes to a pose close by without a path.
 - If the robot is still moving when a path starts, plan with its speed: `follower.plan(path, volts, startSpeed)`.
 
