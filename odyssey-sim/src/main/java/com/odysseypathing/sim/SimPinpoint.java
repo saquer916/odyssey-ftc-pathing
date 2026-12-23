@@ -18,6 +18,13 @@ final class SimPinpoint {
     double idealX, idealY, idealH;
     private double velX, velY, velH;
 
+    // how the pods are mounted, only used when they don't just match the code
+    private final boolean podsMatchCode;
+    private final double mountX, mountY;       // mm
+    private final double mountSignX, mountSignY;
+    double codeX, codeY;                       // what the OpMode set, mm
+    double codeSignX = 1, codeSignY = 1;
+
     // Snapshot from the last update(), which is what the driver's getters return.
     double readX, readY, readH, readVelX, readVelY, readVelH;
 
@@ -28,6 +35,11 @@ final class SimPinpoint {
         readNoiseMm = c.number("pinpoint.readNoiseMm");
         readNoiseRad = Math.toRadians(c.number("pinpoint.readNoiseDeg"));
         velocityNoise = c.number("pinpoint.velocityNoiseMmPerSec");
+        podsMatchCode = c.flag("pinpoint.podsMatchCode");
+        mountX = c.number("pinpoint.xPodOffsetMm");
+        mountY = c.number("pinpoint.yPodOffsetMm");
+        mountSignX = c.flag("pinpoint.xPodReversed") ? -1 : 1;
+        mountSignY = c.flag("pinpoint.yPodReversed") ? -1 : 1;
     }
 
     // vx, vy in m/s (robot frame), omega in rad/s.
@@ -39,11 +51,22 @@ final class SimPinpoint {
         double gyro = dh + headingDriftPerSecond * dt;
         double noisyDx = dx + noisePerSqrtMm * Math.sqrt(Math.abs(dx)) * random.nextGaussian();
         double noisyDy = dy + noisePerSqrtMm * Math.sqrt(Math.abs(dy)) * random.nextGaussian();
+        double seenDx = dx;
+        double seenDy = dy;
+        if (!podsMatchCode) {
+            // Turning drags the pods along too. The device takes that out again using what the OpMode told it.
+            double signX = mountSignX * codeSignX;
+            double signY = mountSignY * codeSignY;
+            noisyDx = signX * (noisyDx - mountX * dh) + codeX * gyro;
+            noisyDy = signY * (noisyDy + mountY * dh) - codeY * gyro;
+            seenDx = signX * (dx - mountX * dh) + codeX * gyro;
+            seenDy = signY * (dy + mountY * dh) - codeY * gyro;
+        }
         double mid = estH + gyro / 2;
         double c = Math.cos(mid);
         double s = Math.sin(mid);
-        velX = (dx * c - dy * s) / dt;
-        velY = (dx * s + dy * c) / dt;
+        velX = (seenDx * c - seenDy * s) / dt;
+        velY = (seenDx * s + seenDy * c) / dt;
         velH = gyro / dt;
         estX += noisyDx * c - noisyDy * s;
         estY += noisyDx * s + noisyDy * c;

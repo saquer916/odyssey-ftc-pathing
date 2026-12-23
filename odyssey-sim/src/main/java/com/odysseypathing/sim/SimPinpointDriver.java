@@ -9,8 +9,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit
 
 // The goBILDA Pinpoint driver API backed by the simulated device. The stand-in for the SDK's
 // GoBildaPinpointDriver extends this. Getters return what the last update()
-// read, like the real driver. Pod setup (offsets, resolution, directions, yaw scalar) is accepted
-// and reported back but the simulated pods are always set up correctly.
+// read, like the real driver. The simulated pods are always set up correctly, unless pinpoint.podsMatchCode is
+// false: then the offsets and directions matter. Resolution and yaw scalar never do.
 public abstract class SimPinpointDriver implements HardwareDevice {
 
     public enum DeviceStatus {
@@ -55,6 +55,8 @@ public abstract class SimPinpointDriver implements HardwareDevice {
         sim.io(2 * sim.pinpointWriteMs);
         xOffsetMm = distanceUnit.toMm(xOffset);
         yOffsetMm = distanceUnit.toMm(yOffset);
+        device.codeX = xOffsetMm;
+        device.codeY = yOffsetMm;
     }
 
     public void recalibrateIMU() {
@@ -68,6 +70,8 @@ public abstract class SimPinpointDriver implements HardwareDevice {
 
     public void setEncoderDirections(EncoderDirection xEncoder, EncoderDirection yEncoder) {
         sim.io(2 * sim.pinpointWriteMs);
+        device.codeSignX = xEncoder == EncoderDirection.REVERSED ? -1 : 1;
+        device.codeSignY = yEncoder == EncoderDirection.REVERSED ? -1 : 1;
     }
 
     public void setEncoderResolution(GoBildaOdometryPods pods) {
