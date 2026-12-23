@@ -25,7 +25,7 @@ import com.odysseypathing.path.heading.LinearInterpolator;
 @Autonomous(name = "Fast Path - Odyssey")
 public class FastPath extends OpMode {
 
-    // Same measured constants as SamplePath.
+    // Measured on our robot. Get yours from AutoTune, and measure lX and lY with a ruler.
     private static final double kS = 0.11265261;
     private static final double kV = 0.000444;
     private static final double kA = 0.000154;

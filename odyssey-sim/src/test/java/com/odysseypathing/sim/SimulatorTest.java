@@ -11,11 +11,15 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class SimulatorTest {
     // Gradle runs tests from the odyssey-sim folder.
@@ -210,5 +214,60 @@ public class SimulatorTest {
     @Test(expected = IllegalArgumentException.class)
     public void settingTyposAreRejected() {
         SimConfig.defaults().set("robot.mass=12");
+    }
+
+    // the code AutoTune writes, without the "Odyssey | " in front
+    private String autoTune(String... settings) throws IOException {
+        Class<? extends OpMode> type = compile(OPMODES + "AutoTune.java");
+        PrintStream console = System.out;
+        ByteArrayOutputStream printed = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(printed, true, "UTF-8"));
+        try {
+            Simulation sim = run(type, 35, settings);
+            assertNull(sim.failure());
+            for (Trace.Sample s : sim.trace.samples) {
+                assertTrue("left its space: " + s.trueX + ", " + s.trueY, s.trueX > -500 && s.trueX < 1500 && Math.abs(s.trueY) < 500);
+            }
+        } finally {
+            System.setOut(console);
+        }
+        return printed.toString("UTF-8").replace("Odyssey | ", "");
+    }
+
+    private static double constant(String code, String name) {
+        Matcher m = Pattern.compile(name + " = ([0-9.]+);").matcher(code);
+        assertTrue(name + " is missing from:\n" + code, m.find());
+        return Double.parseDouble(m.group(1));
+    }
+
+    @Test
+    public void autoTuneMeasuresTheRobot() throws IOException {
+        String code = autoTune();
+        assertEquals(KS, constant(code, "kS"), 0.005);
+        assertEquals(KV, constant(code, "kV"), 0.00001);
+        assertEquals(KA, constant(code, "kA"), 0.000008);
+        assertFalse("MecanumDrive already has these directions", code.contains("setDirection("));
+    }
+
+    @Test
+    public void autoTuneFindsBackwardMotorsAndPods() throws IOException {
+        String code = autoTune("mount.leftFront=1", "mount.rightBack=-1", "robot.massKg=9", "motor.freeSpeedMmPerSec=3200",
+                "pinpoint.podsMatchCode=false", "pinpoint.xPodOffsetMm=-84", "pinpoint.yPodOffsetMm=-168", "pinpoint.xPodReversed=true");
+        assertEquals(1 / 3200.0, constant(code, "kV"), 0.00001);
+        assertTrue(code, code.contains("leftFront.setDirection(DcMotorEx.Direction.FORWARD)"));
+        assertTrue(code, code.contains("rightFront.setDirection(DcMotorEx.Direction.FORWARD)"));
+        assertTrue(code, code.contains("leftBack.setDirection(DcMotorEx.Direction.REVERSE)"));
+        assertTrue(code, code.contains("rightBack.setDirection(DcMotorEx.Direction.REVERSE)"));
+        assertTrue(code, code.contains("EncoderDirection.REVERSED, GoBildaPinpointDriver.EncoderDirection.FORWARD"));
+        Matcher offsets = Pattern.compile("setOffsets\\(([-0-9.]+), ([-0-9.]+),").matcher(code);
+        assertTrue(offsets.find());
+        assertEquals(-84, Double.parseDouble(offsets.group(1)), 1);
+        assertEquals(-168, Double.parseDouble(offsets.group(2)), 1);
+    }
+
+    @Test
+    public void autoTuneSaysWhatIsWrong() throws IOException {
+        assertTrue(autoTune("motor.frictionN=16").contains("stopped: leftFront didn't turn the robot"));
+        assertTrue(autoTune("hw.leftFront=leftBack", "hw.leftBack=leftFront").contains("in each other's ports"));
     }
 }

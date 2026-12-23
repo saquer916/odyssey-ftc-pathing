@@ -110,7 +110,7 @@ public class kAOpMode extends OpMode {
                     }
                 }
 
-                double kV = 0.000444;
+                double kV = 0.000444; // change to yours, from StaticCoefficientOpMode
                 double kA = kV * tau;
 
                 telemetry.log().add("vss: %.2f", vss);
