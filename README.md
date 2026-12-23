@@ -22,11 +22,11 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.2.0'
+    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.3.0'
 }
 ```
 
-Then sync Gradle. When there's a new version, swap `v0.2.0` for the newest
+Then sync Gradle. When there's a new version, swap `v0.3.0` for the newest
 [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags).
 
 You need FTC SDK 10.3 or newer, because Odyssey uses the Pinpoint driver that comes with it.
@@ -138,6 +138,24 @@ localizer.update();
 drive.drive(follower.update(timer.seconds()));
 ```
 
+### Doing something on the way
+
+Both followers know how far along the path your robot really is: `follower.getDistance()` is what it has driven so
+far in mm, and `follower.getDistanceRemaining()` is what's left. That's measured from the robot's position, so if
+it gets stuck, the number stops too.
+
+With `PathFollower` you can also tell the plan to do things along the way, so your intake is already down when you
+get there:
+
+```java
+plan = follower.plan(path, drive.getVoltage());
+plan.at(600, () -> intake.setPower(1))
+    .at(path.getTotalLength(), () -> intake.setPower(0));
+```
+
+Each one runs once, when the robot gets that far. Keep them quick (set a motor or a servo, don't wait for it),
+because the robot is still driving while they run. The path editor below shows you which distance is where.
+
 ## Setting up and tuning a robot
 
 Do these in order; each one depends on the one before.
@@ -165,13 +183,17 @@ Instead of guessing control points, you can drag them on a picture of the field:
 ./gradlew :odyssey-gui:run
 ```
 
-Green is where the robot starts, red is where it ends, and the two blue points bend the curve. Pick which way
-your robot faces at the start, press **Copy code**, and paste it over the `path = new Path(...)` in
+Green is where the robot starts, red is where it ends, and the blue points bend the path. **Add curve** makes the
+path longer, and the orange points are where two curves meet. The editor keeps those smooth, so the robot doesn't
+have to stop there. The numbers are how far the robot has driven by then, and pointing at the path shows it for
+any spot, which is handy for `plan.at()`.
+
+Pick which way your robot faces at the start, press **Copy code**, and paste it over the `path = new Path(...)` in
 [`FastPath`](examples/FastPath.java) or [`SamplePath`](examples/SamplePath.java). The robot keeps facing the
 same way the whole time, unless you swap the `ConstantInterpolator` for another one.
 
-It does one curve at a time, and it doesn't know about obstacles, so check that your robot fits. You need
-Java 17 or newer.
+It doesn't know about obstacles, so check that your robot fits. It also can't open a path again once you close it,
+so copy the code first. You need Java 17 or newer.
 
 ## Simulator
 
@@ -209,10 +231,10 @@ simulator runs on it) → merge into `test` → try it on the robot → merge `t
 Known limits, roughly in order of importance:
 
 - **Real-robot testing.** Everything after the bug fixes has only been checked in the simulator.
-- **`Follower`'s limits.** It doesn't track *how far along* the path the robot should be, so reaching
+- **`Follower`'s limits.** It knows how far the robot has driven, but not how far it *should* be by now, so reaching
   the end relies on the minimum drive speed rule above, its tuned max velocity is 890 mm/s (about
   35 in/s), and each loop re-solves for the robot's position several times. `PathFollower` fixes these.
-- **Features teams expect:** actions partway along a path, tuning OpModes in the library, more
+- **Features teams expect:** saving and opening paths in the editor, tuning OpModes in the library, more
   localizers, and drawing on a field dashboard.
 
 ## Contributing
