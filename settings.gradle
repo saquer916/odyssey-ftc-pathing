@@ -1,5 +1,6 @@
-include ':FtcRobotController'
-include ':TeamCode'
+rootProject.name = 'odyssey-ftc-pathing'
+
 include ':odyssey-core'
+include ':odyssey-ftc'
 include ':odyssey-gui'
 include ':odyssey-sim'

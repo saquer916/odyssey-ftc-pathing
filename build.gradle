@@ -1,29 +1,37 @@
-/**
- * Top-level build file for ftc_app project.
- *
- * It is extraordinarily rare that you will ever need to edit this file.
- */
-
 buildscript {
     repositories {
         mavenCentral()
         google()
     }
     dependencies {
-        // Note for FTC Teams: Do not modify this yourself.
-        classpath 'com.android.tools.build:gradle:8.7.0'
+        classpath 'com.android.tools.build:gradle:8.13.2'
     }
 }
 
-// This is now required because aapt2 has to be downloaded from the
-// google() repository beginning with version 3.2 of the Android Gradle Plugin
-allprojects {
+subprojects {
+    // JitPack serves each module as com.github.<user>.<repo>:<module>:<tag>. Using the same names here keeps
+    // odyssey-ftc's dependency on odyssey-core right.
+    group = System.getenv('JITPACK') ? "${System.getenv('GROUP')}.${System.getenv('ARTIFACT')}" : 'com.github.saquer916.odyssey-ftc-pathing'
+    version = System.getenv('VERSION') ?: 'local'
+
     repositories {
         mavenCentral()
         google()
     }
-}
 
-repositories {
-    mavenCentral()
+    plugins.withId('maven-publish') {
+        publishing.publications.withType(MavenPublication).configureEach {
+            pom {
+                name = 'Odyssey'
+                description = 'Path following for FTC mecanum robots'
+                url = 'https://github.com/saquer916/odyssey-ftc-pathing'
+                licenses {
+                    license {
+                        name = 'MIT License'
+                        url = 'https://github.com/saquer916/odyssey-ftc-pathing/blob/main/LICENSE'
+                    }
+                }
+            }
+        }
+    }
 }

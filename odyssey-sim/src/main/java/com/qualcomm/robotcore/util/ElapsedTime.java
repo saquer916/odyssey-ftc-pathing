@@ -1,6 +1,6 @@
 package com.qualcomm.robotcore.util;
 
-import org.firstinspires.ftc.teamcode.odysseysim.SimClock;
+import com.odysseypathing.sim.SimClock;
 
 import java.util.concurrent.TimeUnit;
 

@@ -15,11 +15,7 @@ javafx {
 }
 
 application {
-    mainClass = 'org.firstinspires.ftc.teamcode.odysseygui.Main'
-}
-
-repositories {
-    mavenCentral()
+    mainClass = 'com.odysseypathing.gui.Main'
 }
 
 dependencies {

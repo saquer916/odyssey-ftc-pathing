@@ -7,7 +7,7 @@ issue and say so.
 ## Ways to help
 
 - **Report a problem.** Something doesn't build, the robot does something odd, the docs are wrong:
-  [open an issue](https://github.com/saquer916/odyssey/issues/new/choose) with the *Bug report* form.
+  [open an issue](https://github.com/saquer916/odyssey-ftc-pathing/issues/new/choose) with the *Bug report* form.
 - **Suggest an idea.** Use the *Feature request* form. The [roadmap](../README.md#roadmap) lists what's
   most needed.
 - **Test on a real robot.** This is the most valuable thing right now. Odyssey has only been tuned in
@@ -61,7 +61,8 @@ From the repo root:
 ```
 ./gradlew :odyssey-core:test          # library unit tests
 ./gradlew :odyssey-sim:test           # simulator tests (they run FirstTest and DriveSignCheck)
-./gradlew :odyssey-sim:run --args="TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes/SamplePath.java"
+./gradlew :odyssey-ftc:assembleRelease  # builds the robot side against the FTC SDK
+./gradlew :odyssey-sim:run --args="examples/SamplePath.java"
 ```
 
 The last command simulates an OpMode and writes `odyssey-sim/out/SamplePath/report.html`, which shows
@@ -72,7 +73,8 @@ No computer set up for this? Open your pull request; the check on it runs the sa
 simulations, and the run's summary page shows the results. To also run them on every push to your
 fork, turn on Actions in the fork first (its **Actions** tab asks you to).
 
-**If you test on a real robot:** start with the robot on blocks or with lots of room, keep a hand
+**If you test on a real robot:** run `./gradlew publishToMavenLocal` here. In your robot project, add
+`mavenLocal()` to `repositories` and use version `local` of Odyssey. Start with the robot on blocks or with lots of room, keep a hand
 on the stop button, and run `Drive Sign Check` before any path.
 
 ## Writing code
@@ -81,7 +83,7 @@ on the stop button, and run `Drive Sign Check` before any path.
 - **Units:** millimetres, seconds, radians. Robot frame: +X forward, +Y left, counter-clockwise
   positive (the Pinpoint's convention).
 - **`odyssey-core` stays plain Java** with no FTC SDK imports, so it can be unit-tested on a computer.
-  Robot-specific code goes in `TeamCode/.../odyssey/`.
+  Code that talks to the robot goes in `odyssey-ftc`, and OpModes in `examples/`.
 - **Add a test** in `odyssey-core/src/test` for a library fix, ideally one that fails without the fix.
 - **Comments explain why**, not what: the unit, the assumption, the reason for a number.
 - **Don't change measured robot constants** (`kS`, `kV`, `kA`, `lX`, `lY`) unless you've measured them.
@@ -98,5 +100,5 @@ Be kind and assume good intent; everyone here is learning. See [CODE_OF_CONDUCT.
 
 ## License
 
-Odyssey's own code is under the MIT License (see [LICENSE-ODYSSEY](../LICENSE-ODYSSEY)). By
+Odyssey is under the MIT License (see [LICENSE](../LICENSE)). By
 contributing, you agree that your contribution is licensed the same way.

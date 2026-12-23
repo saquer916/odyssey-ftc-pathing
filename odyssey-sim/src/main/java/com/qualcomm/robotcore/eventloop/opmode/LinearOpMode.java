@@ -1,6 +1,6 @@
 package com.qualcomm.robotcore.eventloop.opmode;
 
-import org.firstinspires.ftc.teamcode.odysseysim.Simulation;
+import com.odysseypathing.sim.Simulation;
 
 // odyssey-sim stand-in. Simulated time moves when the OpMode does hardware I/O, sleeps, idles, or
 // checks opModeIsActive() / isStopRequested() / isStarted(). A loop that does none of those (e.g.

@@ -1,7 +1,7 @@
 name: Simulate OpModes
 
 # Runs odyssey-sim on GitHub's machines. Every push simulates each OpMode in
-# TeamCode/.../odyssey/opmodes; the results show on the run's summary page and the full
+# examples/; the results show on the run's summary page and the full
 # report.html / trace.csv files are attached to the run as "simulator-reports".
 # Once this file is on the default branch (main), "Run workflow" on the Actions tab can also
 # simulate one file you name.
@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       opmode:
-        description: OpMode file to simulate, path from the repo root (empty = every OpMode in TeamCode/.../odyssey/opmodes)
+        description: OpMode file to simulate, path from the repo root (empty = every OpMode in examples/)
         required: false
         default: ""
       time:
@@ -38,11 +38,11 @@ jobs:
           java-version: 17
           cache: gradle
 
-      # gradlew is committed without its executable bit.
       - name: Tests (odyssey-core and the simulator)
-        run: |
-          chmod +x gradlew
-          ./gradlew :odyssey-core:test :odyssey-sim:test
+        run: ./gradlew :odyssey-core:test :odyssey-sim:test
+
+      - name: Build the library
+        run: ./gradlew :odyssey-ftc:assembleRelease
 
       - name: Simulate
         env:
@@ -52,7 +52,7 @@ jobs:
           if [ -n "$OPMODE" ]; then
             files=("$OPMODE")
           else
-            files=(TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes/*.java)
+            files=(examples/*.java)
           fi
           extra=""
           if [ -n "$SIM_TIME" ]; then extra="--time $SIM_TIME"; fi

@@ -41,7 +41,7 @@ public class HardwareMap implements Iterable<HardwareDevice> {
     public final DeviceMapping<VoltageSensor> voltageSensor = new DeviceMapping<>(VoltageSensor.class);
 
     private final Map<String, List<Object>> devices = new LinkedHashMap<>();
-    // Devices whose class depends on what the OpMode asks for (TeamCode's or the SDK's Pinpoint driver).
+    // Devices whose class depends on what the OpMode asks for (the Pinpoint driver).
     private final Map<String, Function<Class<?>, Object>> factories = new HashMap<>();
 
     public void put(String deviceName, HardwareDevice device) {

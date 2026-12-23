@@ -8,24 +8,15 @@ java {
     targetCompatibility = JavaVersion.VERSION_1_8
 }
 
-repositories {
-    mavenCentral()
-}
-
 // The OpMode .java file you pass is compiled at run time against this module's classpath: the FTC
-// SDK stand-ins in src/main/java, odyssey-core, and TeamCode's odyssey classes (MecanumDrive,
-// PinpointLocalizer, ...). Those are copied in here, minus TeamCode's GoBildaPinpointDriver (the
-// simulated one replaces it) and minus the OpModes themselves (they come in as files). Copying
-// rather than sharing the folder keeps Android Studio from seeing one source root in two modules.
-def teamCodeSources = tasks.register('copyTeamCodeSources', Sync) {
-    from('../TeamCode/src/main/java') {
-        include 'org/firstinspires/ftc/teamcode/odyssey/**'
-        exclude 'org/firstinspires/ftc/teamcode/odyssey/localization/GoBildaPinpointDriver.java'
-        exclude 'org/firstinspires/ftc/teamcode/odyssey/opmodes/**'
-    }
-    into layout.buildDirectory.dir('teamcode-src')
+// SDK stand-ins in src/main/java, odyssey-core and odyssey-ftc. odyssey-ftc is copied in as source,
+// since built as it is it needs the real SDK. Copying rather than sharing the folder keeps Android
+// Studio from seeing one source root in two modules.
+def ftcSources = tasks.register('copyFtcSources', Sync) {
+    from('../odyssey-ftc/src/main/java')
+    into layout.buildDirectory.dir('ftc-src')
 }
-sourceSets.main.java.srcDir(teamCodeSources)
+sourceSets.main.java.srcDir(ftcSources)
 
 dependencies {
     implementation project(':odyssey-core')
@@ -33,7 +24,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'org.firstinspires.ftc.teamcode.odysseysim.SimMain'
+    mainClass = 'com.odysseypathing.sim.SimMain'
 }
 
 tasks.named('run') {

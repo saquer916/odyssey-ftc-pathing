@@ -12,8 +12,9 @@ odometry. It comes with a simulator that runs your OpModes on a model of the rob
 
 ## Add it to your project
 
-Odyssey is on JitPack, so you don't have to download anything yourself. Open
-`build.dependencies.gradle` and add these two lines. A lot of FTC projects already have the first one.
+Odyssey is on JitPack, so you don't have to download or copy anything. Open
+`build.dependencies.gradle` in your robot project and add these two lines. A lot of FTC projects already
+have the first one.
 
 ```gradle
 repositories {
@@ -21,32 +22,24 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.saquer916:odyssey-ftc-pathing:v0.1.0'
+    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.2.0'
 }
 ```
 
-Then sync Gradle. When there's a new version, swap `v0.1.0` for the newest
+Then sync Gradle. When there's a new version, swap `v0.2.0` for the newest
 [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags).
 
-That gets you all the path-following math, but nothing that talks to your motors or your Pinpoint yet,
-because the library doesn't use the FTC SDK at all. For that part, copy these three files into
-`TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/`, in the same `drive` and
-`localization` folders they're in here:
-
-- [`drive/MecanumDrive.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/drive/MecanumDrive.java)
-- [`localization/PinpointLocalizer.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/PinpointLocalizer.java)
-- [`localization/GoBildaPinpointDriver.java`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/localization/GoBildaPinpointDriver.java)
+You need FTC SDK 10.3 or newer, because Odyssey uses the Pinpoint driver that comes with it.
 
 ### Your first run
 
-Take it slow. The numbers in our OpModes were measured on our robot, so measure your own first.
-[Setting up and tuning a robot](#setting-up-and-tuning-a-robot) goes through it step by step, and the
-OpModes you need are in [`opmodes/`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes).
+Take it slow. Copy the OpModes from [`examples/`](examples) into your TeamCode folder. The numbers in them
+were measured on our robot, so measure your own first.
+[Setting up and tuning a robot](#setting-up-and-tuning-a-robot) goes through it step by step.
 
-Once steps 1 to 3 there are done, put your `kS`, `kV` and `kA` into
-[`FastPath`](TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes/FastPath.java). Change
-`lX` and `lY` too: they're how far your wheels are from the middle of the robot in mm, front to back and
-side to side.
+Once steps 1 to 3 there are done, put your `kS`, `kV` and `kA` into [`FastPath`](examples/FastPath.java).
+Change `lX` and `lY` too: they're how far your wheels are from the middle of the robot in mm, front to back
+and side to side.
 
 Then run it. It needs about 1.3 m clear in front of the robot and 1 m to its left. It starts at 40% speed
 on purpose. If the robot goes where it should, change `PACE` to 0.7, then to 1.
@@ -65,11 +58,11 @@ this page is about.
 
 | Folder | What it is |
 |---|---|
-| `odyssey-core/` | The library: geometry, Bézier paths, the velocity profile, the follower, PID. Plain Java with no FTC dependencies, so it's unit-tested on a computer. |
-| `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/` | The robot side: `MecanumDrive` (turns the follower's output into motor powers), `PinpointLocalizer`, the goBILDA Pinpoint driver, and OpModes to test and tune with. |
+| [`odyssey-core/`](odyssey-core) | The math: geometry, Bézier paths, planning, the followers, PID. Plain Java with no FTC dependencies, so it's unit-tested on a computer. |
+| [`odyssey-ftc/`](odyssey-ftc) | The robot side: `MecanumDrive` (turns the follower's output into motor powers) and `PinpointLocalizer`. This is the one you add to your project, and it brings `odyssey-core` with it. |
+| [`examples/`](examples) | OpModes to test, tune and drive your first path with. Copy the ones you want into your own TeamCode. |
 | [`odyssey-sim/`](odyssey-sim) | The simulator: give it an OpMode `.java` file and it runs it on a modeled robot, then reports where the robot went compared to the path. |
-| `odyssey-gui/` | A small JavaFX tool for dragging a Bézier curve's control points over a picture of the field. |
-| everything else | The FTC SDK project Odyssey lives in (SDK 11.1), plus other team code (an LED panel display, vision, the TRC library). The SDK's own README is in [doc/FTC_SDK_README.md](doc/FTC_SDK_README.md). |
+| [`odyssey-gui/`](odyssey-gui) | A small JavaFX tool for dragging a Bézier curve's control points over a picture of the field. |
 
 ## How it works
 
@@ -114,7 +107,7 @@ the origin.
 
 The robot needs four drive motors named `leftFront`, `rightFront`, `leftBack`, `rightBack` and a
 Pinpoint named `localizer` in the robot configuration. A complete example is
-[`SamplePath`](https://github.com/saquer916/odyssey/pull/7); the core of it is:
+[`SamplePath`](examples/SamplePath.java); the core of it is:
 
 ```java
 // init()
@@ -156,7 +149,7 @@ Do these in order; each one depends on the one before.
    fix that before anything else.
 3. **`StaticCoefficientOpMode`, then `kAOpMode`.** These measure kS / kV and then kA. `kAOpMode`
    drives about 1.6 m, so give it room.
-4. **Path gains.** Start from the constants in [`FirstTest` / `SamplePath`](https://github.com/saquer916/odyssey/pull/8),
+4. **Path gains.** Start from the constants in [`SamplePath`](examples/SamplePath.java),
    which were tuned in the simulator, and run `SamplePath` with plenty of space. If the robot
    shakes or oscillates, halve `TRANSLATIONAL_kP` and `TRANSLATIONAL_kI` first.
 
@@ -172,15 +165,15 @@ noisy Pinpoint, and loop timing that comes from the OpMode's own hardware calls.
 calibrated to the kS / kV / kA measured on this robot.
 
 ```
-./gradlew :odyssey-sim:run --args="TeamCode/src/main/java/org/firstinspires/ftc/teamcode/odyssey/opmodes/FirstTest.java"
+./gradlew :odyssey-sim:run --args="examples/FirstTest.java"
 ```
 
 It writes `odyssey-sim/out/<OpMode>/report.html` (the path vs where the robot went, plus speed,
 wheel powers and battery over time) and `trace.csv`. Details are in
 [odyssey-sim/README.md](odyssey-sim/README.md).
 
-**No computer set up for the robot?** A [GitHub Actions workflow](https://github.com/saquer916/odyssey/pull/6)
-runs the tests and simulates every OpMode in `TeamCode/.../odyssey/opmodes/` on each push. Open the
+**No computer set up for the robot?** A [GitHub Actions workflow](.github/workflows/simulate.yml)
+runs the tests and simulates every OpMode in `examples/` on each push. Open the
 **Actions** tab, click a run, and the summary shows how each OpMode did; the full reports are under
 **Artifacts**.
 
@@ -205,7 +198,6 @@ Known limits, roughly in order of importance:
   35 in/s), and each loop re-solves for the robot's position several times. `PathFollower` fixes these.
 - **Features teams expect:** actions partway along a path, tuning OpModes in the library, more
   localizers, and drawing on a field dashboard.
-- **The robot side as a library**, so teams don't have to copy `MecanumDrive` and `PinpointLocalizer`.
 
 ## Contributing
 
@@ -213,15 +205,9 @@ Help is very welcome, especially with the roadmap, and beginners are welcome too
 [CONTRIBUTING.md](.github/CONTRIBUTING.md) for how it works, step by step. Pull requests go into the
 `test` branch.
 
-## Credits and licenses
+## Credits and license
 
-- The **FTC SDK** (`FtcRobotController/`, the project's Gradle setup, the samples) is © FIRST, under
-  the license in [LICENSE](LICENSE).
-- The **goBILDA Pinpoint driver** (`GoBildaPinpointDriver.java`) is © Base 10 Assets, LLC, under the
-  MIT License in its header.
-- The **TRC library** (`TeamCode/.../trclib/`) is © Titan Robotics Club, under the MIT License in each
-  file.
-- `PIDController` is adapted from Charles Grassin's [SimplyPID](https://github.com/CGrassin/SimplyPID),
-  under the MIT License.
-- **Odyssey's own code** (`odyssey-core/`, `odyssey-sim/`, `odyssey-gui/` and `TeamCode/.../odyssey/`)
-  is under the MIT License in [LICENSE-ODYSSEY](LICENSE-ODYSSEY).
+Odyssey is under the [MIT License](LICENSE).
+
+`PIDController` is adapted from Charles Grassin's [SimplyPID](https://github.com/CGrassin/SimplyPID), which is
+under the MIT License too.

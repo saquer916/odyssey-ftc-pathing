@@ -4,7 +4,7 @@ import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
-import org.firstinspires.ftc.teamcode.odysseysim.SimClock;
+import com.odysseypathing.sim.SimClock;
 
 // odyssey-sim stand-in for the FTC SDK class. The simulator sets hardwareMap / telemetry before
 // init() and calls init, init_loop, start, loop and stop like the robot controller does.
