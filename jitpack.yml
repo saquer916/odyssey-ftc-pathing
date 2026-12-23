@@ -1,0 +1,6 @@
+# Builds odyssey-core for teams that add it from jitpack.io. Only that module is configured, so JitPack
+# doesn't need the Android SDK. gradlew is committed without its executable bit.
+jdk:
+  - openjdk17
+install:
+  - bash gradlew --configure-on-demand :odyssey-core:publishToMavenLocal

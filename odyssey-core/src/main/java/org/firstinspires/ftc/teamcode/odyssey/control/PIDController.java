@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.odyssey.control;
 
+// Adapted from SimplyPID, https://github.com/CGrassin/SimplyPID
+// Copyright (c) 2019 Charles Grassin, MIT License (same terms as LICENSE-ODYSSEY)
 public class PIDController {
     private double setPoint;
     private double kP,kI,kD;
