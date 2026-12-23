@@ -4,12 +4,13 @@ import static org.firstinspires.ftc.teamcode.odyssey.utils.MathUtils.normalizeAn
 import static org.firstinspires.ftc.teamcode.odyssey.utils.MathUtils.precisionEPS;
 
 import org.apache.commons.math3.analysis.UnivariateFunction;
-import org.apache.commons.math3.analysis.integration.IterativeLegendreGaussIntegrator;
 import org.apache.commons.math3.analysis.solvers.BrentSolver;
 import org.firstinspires.ftc.teamcode.odyssey.geometry.Vector2d;
 import org.firstinspires.ftc.teamcode.odyssey.path.heading.HeadingInterpolator;
 
 public class BezierCurve {
+    private static final int LENGTH_PIECES = 100;
+
     private final Vector2d p0;
     private final Vector2d p1;
     private final Vector2d p2;
@@ -76,13 +77,20 @@ public class BezierCurve {
         return new Vector2d(0, 0);
     }
 
+    // Three-point Gauss-Legendre on short pieces. IterativeLegendreGaussIntegrator throws on tight hairpins,
+    // where B'(t) almost drops to zero, and that ends the OpMode.
     public double getLength(double b) {
         if (b <= 0) return 0;
-        UnivariateFunction speed = t -> getTangentVector(t).getMagnitude();
-
-        IterativeLegendreGaussIntegrator integrator = new IterativeLegendreGaussIntegrator(5, 1e-9, 1e-9);
-        return integrator.integrate(1000, speed, 0, b);
-
+        double half = b / LENGTH_PIECES / 2;
+        double offset = half * Math.sqrt(0.6);
+        double sum = 0;
+        for (int i = 0; i < LENGTH_PIECES; i++) {
+            double mid = (2 * i + 1) * half;
+            sum += 5 * getTangentVector(mid - offset).getMagnitude()
+                    + 8 * getTangentVector(mid).getMagnitude()
+                    + 5 * getTangentVector(mid + offset).getMagnitude();
+        }
+        return sum * half / 9;
     }
 
     public double getTAtDistance(double dist) {

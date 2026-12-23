@@ -94,4 +94,16 @@ public class BezierLengthDistAndTTest {
     public void distanceAboveLengthReturnsOne() {
         assertEquals(1.0, arch().getTAtDistance(10000), EPS);
     }
+
+    @Test
+    public void tightHairpinHasALength() {
+        // out 750 mm and back 40 mm to the side: threw TooManyEvaluationsException
+        BezierCurve c = new BezierCurve(new Vector2d(0, 0), new Vector2d(1000, 0),
+                new Vector2d(1000, 40), new Vector2d(0, 40), new ConstantInterpolator(0));
+        double chords = 0;
+        for (int i = 0; i < 100000; i++) {
+            chords += c.getPoint((i + 1) / 100000.0).subtract(c.getPoint(i / 100000.0)).getMagnitude();
+        }
+        assertEquals(chords, c.getLength(1), 0.01);
+    }
 }
