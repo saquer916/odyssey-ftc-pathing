@@ -41,8 +41,8 @@ jobs:
       - name: Tests (odyssey-core and the simulator)
         run: ./gradlew :odyssey-core:test :odyssey-sim:test
 
-      - name: Build the library
-        run: ./gradlew :odyssey-ftc:assembleRelease
+      - name: Build the library and the path editor
+        run: ./gradlew :odyssey-ftc:assembleRelease :odyssey-gui:build
 
       - name: Simulate
         env:

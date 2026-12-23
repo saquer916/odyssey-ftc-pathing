@@ -10,47 +10,100 @@ import com.odysseypathing.path.BezierCurve;
 import com.odysseypathing.path.heading.ConstantInterpolator;
 
 import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.scene.Group;
 import javafx.scene.Scene;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import javafx.scene.shape.Polyline;
+import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 
 public class Main extends Application {
 
-    private Canvas canvas;
-    private GraphicsContext gc;
-    private Image fieldImage;
+    private static final double SIZE = 650; // px, same as FieldCoordinates
+
+    private final Polyline controlLines = new Polyline();
+    private final Polyline curveLine = new Polyline();
+    private final TextArea code = new TextArea();
+    private final ChoiceBox<String> facing = new ChoiceBox<>();
     Vector2d p0 = new Vector2d(500, 500);
     Vector2d p1 = new Vector2d(500, 3000);
     Vector2d p2 = new Vector2d(3000, 3000);
     Vector2d p3 = new Vector2d(3000, 500);
     @Override
     public void start(Stage stage) {
-        canvas = new Canvas(650, 650);
-        gc = canvas.getGraphicsContext2D();
+        ImageView fieldImage = new ImageView(new Image(getClass().getResourceAsStream("/field.png")));
+        fieldImage.setFitWidth(SIZE);
+        fieldImage.setFitHeight(SIZE);
+        controlLines.setStroke(Color.LIGHTGRAY);
+        curveLine.setStroke(Color.YELLOW);
+        curveLine.setStrokeWidth(3);
 
-        fieldImage = new Image(getClass().getResourceAsStream("/field.png"));
+        Circle h0 = createHandle(p0, Color.LIMEGREEN, 1);
+        Circle h1 = createHandle(p1, Color.DODGERBLUE, 2);
+        Circle h2 = createHandle(p2, Color.DODGERBLUE, 3);
+        Circle h3 = createHandle(p3, Color.RED, 4);
 
+        Group field = new Group(fieldImage, controlLines, curveLine, h0, h1, h2, h3);
+        Pane fieldPane = new Pane(field);
+        fieldPane.setPrefSize(SIZE, SIZE);
+        fieldPane.setMinSize(0, 0);
 
-        Pane root = new Pane(canvas);
+        // grow and shrink the field with the window
+        Scale scale = new Scale();
+        field.getTransforms().add(scale);
+        Runnable fit = () -> {
+            double s = Math.min(fieldPane.getWidth(), fieldPane.getHeight()) / SIZE;
+            scale.setX(s);
+            scale.setY(s);
+            field.setLayoutX((fieldPane.getWidth() - SIZE * s) / 2);
+        };
+        fieldPane.widthProperty().addListener(o -> fit.run());
+        fieldPane.heightProperty().addListener(o -> fit.run());
 
-        Circle h0 = createHandle(p0, Color.GREEN, 1);
-        Circle h1 = createHandle(p1, Color.BLUE, 2);
-        Circle h2 = createHandle(p2, Color.BLUE, 3);
-        Circle h3 = createHandle(p3, Color.GREEN, 4);
-
-        root.getChildren().addAll(h0, h1, h2, h3);
-
+        BorderPane root = new BorderPane(fieldPane);
+        root.setBottom(createCodeBar());
         drawCurve();
 
-        Scene scene = new Scene(root, 650, 650);
-        stage.setScene(scene);
+        stage.setScene(new Scene(root));
         stage.setTitle("Odyssey Path Editor");
         stage.show();
+    }
+
+    private HBox createCodeBar() {
+        code.setEditable(false);
+        code.setPrefRowCount(5);
+        code.setStyle("-fx-font-family: monospace; -fx-font-size: 11px;");
+        HBox.setHgrow(code, Priority.ALWAYS);
+
+        facing.getItems().addAll("right", "up", "left", "down"); // 90 degrees apart, counterclockwise
+        facing.getSelectionModel().select(0);
+        facing.setOnAction(e -> drawCurve());
+
+        Button copy = new Button("Copy code");
+        copy.setOnAction(e -> {
+            ClipboardContent content = new ClipboardContent();
+            content.putString(code.getText());
+            Clipboard.getSystemClipboard().setContent(content);
+        });
+
+        HBox bar = new HBox(10, code, new VBox(6, new Label("Robot starts facing"), facing, copy));
+        bar.setPadding(new Insets(10));
+        return bar;
     }
 
     private Circle createHandle(Vector2d vector, Color color, int index) {
@@ -64,11 +117,8 @@ public class Main extends Application {
         });
 
         circle.setOnMouseDragged(e -> {
-            double newX = e.getX() + dragDelta[0];
-            double newY = e.getY() + dragDelta[1];
-
-            if (newX >= 0 && newX <= canvas.getWidth()) circle.setCenterX(newX);
-            if (newY >= 0 && newY <= canvas.getHeight()) circle.setCenterY(newY);
+            circle.setCenterX(clampToField(e.getX() + dragDelta[0]));
+            circle.setCenterY(clampToField(e.getY() + dragDelta[1]));
 
             Vector2d updatedVector = new Vector2d(
                     fieldX_PX_TO_MM(circle.getCenterX()),
@@ -95,29 +145,24 @@ public class Main extends Application {
         return circle;
     }
 
-    private void drawCurve() {
-        gc.drawImage(fieldImage, 0, 0, canvas.getWidth(), canvas.getHeight());
-
-        gc.setStroke(Color.LIGHTGRAY);
-        gc.setLineWidth(1);
-        gc.strokeLine(fieldX_MM_TO_PX(p0.getX()), fieldY_MM_TO_PX(p0.getY()), fieldX_MM_TO_PX(p1.getX()), fieldY_MM_TO_PX(p1.getY()));
-        gc.strokeLine(fieldX_MM_TO_PX(p1.getX()), fieldY_MM_TO_PX(p1.getY()), fieldX_MM_TO_PX(p2.getX()), fieldY_MM_TO_PX(p2.getY()));
-        gc.strokeLine(fieldX_MM_TO_PX(p2.getX()), fieldY_MM_TO_PX(p2.getY()), fieldX_MM_TO_PX(p3.getX()), fieldY_MM_TO_PX(p3.getY()));
-
-        BezierCurve curve = new BezierCurve(p0, p1, p2, p3, new ConstantInterpolator(0));
-
-        gc.setStroke(Color.YELLOW);
-        gc.setLineWidth(3);
-
-        Vector2d prevPoint = curve.getPoint(0);
-        for (double t = 0.005; t <= 1; t+=0.005) {
-            Vector2d nextPoint = curve.getPoint(t);
-            gc.strokeLine(fieldX_MM_TO_PX(prevPoint.getX()), fieldY_MM_TO_PX(prevPoint.getY()), fieldX_MM_TO_PX(nextPoint.getX()), fieldY_MM_TO_PX(nextPoint.getY()));
-            prevPoint = nextPoint;
-        }
+    private static double clampToField(double px) {
+        return Math.max(0, Math.min(SIZE, px));
     }
 
+    private void drawCurve() {
+        controlLines.getPoints().clear();
+        for (Vector2d p : new Vector2d[] {p0, p1, p2, p3}) addPoint(controlLines, p);
 
+        BezierCurve curve = new BezierCurve(p0, p1, p2, p3, new ConstantInterpolator(0));
+        curveLine.getPoints().clear();
+        for (int i = 0; i <= 200; i++) addPoint(curveLine, curve.getPoint(i / 200.0));
+
+        code.setText(PathCode.of(p0, p1, p2, p3, facing.getSelectionModel().getSelectedIndex() * Math.PI / 2));
+    }
+
+    private static void addPoint(Polyline line, Vector2d p) {
+        line.getPoints().addAll(fieldX_MM_TO_PX(p.getX()), fieldY_MM_TO_PX(p.getY()));
+    }
 
     public static void main(String[] args) {
         launch(args);

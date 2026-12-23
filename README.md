@@ -62,7 +62,7 @@ this page is about.
 | [`odyssey-ftc/`](odyssey-ftc) | The robot side: `MecanumDrive` (turns the follower's output into motor powers) and `PinpointLocalizer`. This is the one you add to your project, and it brings `odyssey-core` with it. |
 | [`examples/`](examples) | OpModes to test, tune and drive your first path with. Copy the ones you want into your own TeamCode. |
 | [`odyssey-sim/`](odyssey-sim) | The simulator: give it an OpMode `.java` file and it runs it on a modeled robot, then reports where the robot went compared to the path. |
-| [`odyssey-gui/`](odyssey-gui) | A small JavaFX tool for dragging a Bézier curve's control points over a picture of the field. |
+| [`odyssey-gui/`](odyssey-gui) | The [path editor](#path-editor): drag a curve over a picture of the field and copy the code for it. |
 
 ## How it works
 
@@ -156,6 +156,22 @@ Do these in order; each one depends on the one before.
 One rule to keep when changing the speed limits: `MIN_DRIVE_SPEED` must stay above
 `(kA / kV) × MAX_BRAKE`, which is about `0.35 × MAX_BRAKE` on this robot. Below that, the braking
 feedforward cancels the minimum speed near the end of a path, and the robot stops short.
+
+## Path editor
+
+Instead of guessing control points, you can drag them on a picture of the field:
+
+```
+./gradlew :odyssey-gui:run
+```
+
+Green is where the robot starts, red is where it ends, and the two blue points bend the curve. Pick which way
+your robot faces at the start, press **Copy code**, and paste it over the `path = new Path(...)` in
+[`FastPath`](examples/FastPath.java) or [`SamplePath`](examples/SamplePath.java). The robot keeps facing the
+same way the whole time, unless you swap the `ConstantInterpolator` for another one.
+
+It does one curve at a time, and it doesn't know about obstacles, so check that your robot fits. You need
+Java 17 or newer.
 
 ## Simulator
 
