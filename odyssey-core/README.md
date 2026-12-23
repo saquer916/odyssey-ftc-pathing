@@ -44,8 +44,8 @@ if (follower.isDone()) { /* follow the next path */ }
 
 ## First time on a robot
 
-1. Measure `kS`, `kV` and `kA` with `StaticCoefficientOpMode` and `kAOpMode`. These matter most.
-2. Run `DriveSignCheck`.
+1. Run `AutoTune` and paste what it gives you into `FastPath`. `kS`, `kV` and `kA` matter most.
+2. Run `DriveSignCheck` if you didn't use `AutoTune`.
 3. Run `FastPath` with `PACE` at 0.4, then 0.7, then 1. `pace` plays the same plan in slow motion.
 4. If the robot slips when it starts or stops, lower `maxAccel` or `maxBrake`.
 

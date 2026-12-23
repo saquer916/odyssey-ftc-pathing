@@ -33,16 +33,27 @@ You need FTC SDK 10.3 or newer, because Odyssey uses the Pinpoint driver that co
 
 ### Your first run
 
-Take it slow. Copy the OpModes from [`examples/`](examples) into your TeamCode folder. The numbers in them
-were measured on our robot, so measure your own first.
-[Setting up and tuning a robot](#setting-up-and-tuning-a-robot) goes through it step by step.
+You need a mecanum robot with a goBILDA Pinpoint. `AutoTune` measures the robot for you and writes the code, so
+there's not much to type:
 
-Once steps 1 to 3 there are done, put your `kS`, `kV` and `kA` into [`FastPath`](examples/FastPath.java).
-Change `lX` and `lY` too: they're how far your wheels are from the middle of the robot in mm, front to back
-and side to side.
+1. Copy [`AutoTune.java`](examples/AutoTune.java) and [`FastPath.java`](examples/FastPath.java) into your
+   TeamCode folder.
+2. At the top of `AutoTune`, put in what your motors and Pinpoint are called in the robot configuration, and which
+   odometry pods you have. If your names are different from ours, change them in `FastPath` too.
+3. Charge the battery and put the robot on field tiles with 2 m clear in front and half a meter everywhere else.
+   Then run **Odyssey Auto Tune**. It drives by itself for about 25 seconds, so keep a finger on stop.
+4. Paste the code it gives you into `FastPath`. It's on the Driver Station, and in Logcat in Android Studio
+   (search for `Odyssey`), where you can copy it.
+5. Before you stop it, push the robot 1 m forward by hand. X should say about 1000. If it says about 670 or 1500,
+   you picked the wrong pods, so change `PODS` and run it again.
+6. Measure `lX` and `lY` with a ruler and change them in `FastPath`. They're how far your wheels are from the
+   middle of the robot in mm, front to back and side to side.
 
-Then run it. It needs about 1.3 m clear in front of the robot and 1 m to its left. It starts at 40% speed
-on purpose. If the robot goes where it should, change `PACE` to 0.7, then to 1.
+If something is wrong, like two motors in each other's ports, `AutoTune` stops and tells you what to check.
+
+Now run `FastPath`. It needs about 1.3 m clear in front of the robot and 1 m to its left. It starts at 40% speed
+on purpose. If the robot goes where it should, change `PACE` to 0.7, then to 1. Run `AutoTune` again whenever the
+robot gets a lot heavier or lighter.
 
 If it does something weird, [open an issue](https://github.com/saquer916/odyssey-ftc-pathing/issues) and
 say what happened. Real robot results are what Odyssey needs most right now.
@@ -158,7 +169,8 @@ because the robot is still driving while they run. The path editor below shows y
 
 ## Setting up and tuning a robot
 
-Do these in order; each one depends on the one before.
+`AutoTune` from [your first run](#your-first-run) does steps 1 to 3 for you. This is the long way, for when you
+want to check something yourself. Do these in order; each one depends on the one before.
 
 1. **`PushTest`.** Push the robot by hand and check the odometry: 1 m forward should read about
    1000 mm of X, pushing left should increase Y, and turning left should increase the heading.
@@ -166,8 +178,8 @@ Do these in order; each one depends on the one before.
    should print three PASS lines. If one fails, motor directions or the mecanum mixing are wrong;
    fix that before anything else.
 3. **`StaticCoefficientOpMode`, then `kAOpMode`.** These measure kS / kV and then kA. `kAOpMode`
-   drives about 1.6 m, so give it room.
-4. **Path gains.** Start from the constants in [`SamplePath`](examples/SamplePath.java),
+   drives about 1.6 m, so give it room. Put your own `kV` into it first.
+4. **Path gains**, for the older `Follower`. Start from the constants in [`SamplePath`](examples/SamplePath.java),
    which were tuned in the simulator, and run `SamplePath` with plenty of space. If the robot
    shakes or oscillates, halve `TRANSLATIONAL_kP` and `TRANSLATIONAL_kI` first.
 
@@ -230,11 +242,12 @@ simulator runs on it) → merge into `test` → try it on the robot → merge `t
 
 Known limits, roughly in order of importance:
 
-- **Real-robot testing.** Everything after the bug fixes has only been checked in the simulator.
+- **Real-robot testing.** Everything after the bug fixes has only been checked in the simulator,
+  and that includes `AutoTune`.
 - **`Follower`'s limits.** It knows how far the robot has driven, but not how far it *should* be by now, so reaching
   the end relies on the minimum drive speed rule above, its tuned max velocity is 890 mm/s (about
   35 in/s), and each loop re-solves for the robot's position several times. `PathFollower` fixes these.
-- **Features teams expect:** saving and opening paths in the editor, tuning OpModes in the library, more
+- **Features teams expect:** saving and opening paths in the editor, more
   localizers, and drawing on a field dashboard.
 
 ## Contributing
