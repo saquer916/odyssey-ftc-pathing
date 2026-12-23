@@ -2,7 +2,7 @@ package com.odysseypathing.gui;
 
 public class FieldCoordinates {
 
-    private static final double totalMM = 3590; // between the walls, 141.34 in
+    public static final double totalMM = 3590; // between the walls, 141.34 in
     private static final double totalPX = 650;
     private static final double pxPerMM = totalPX/totalMM;
     private static final double mmPerPX = totalMM/totalPX;

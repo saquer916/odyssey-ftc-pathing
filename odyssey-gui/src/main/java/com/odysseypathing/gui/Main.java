@@ -7,7 +7,7 @@ import static com.odysseypathing.gui.FieldCoordinates.fieldY_PX_TO_MM;
 
 import com.odysseypathing.geometry.Vector2d;
 import com.odysseypathing.path.BezierCurve;
-import com.odysseypathing.path.heading.ConstantInterpolator;
+import com.odysseypathing.path.Path;
 
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.shape.Polyline;
+import javafx.scene.text.Text;
 import javafx.scene.transform.Scale;
 import javafx.stage.Stage;
 
@@ -36,29 +37,35 @@ public class Main extends Application {
 
     private static final double SIZE = 650; // px, same as FieldCoordinates
 
-    private final Polyline controlLines = new Polyline();
+    private final PathPoints points = new PathPoints(FieldCoordinates.totalMM,
+            new Vector2d(500, 500), new Vector2d(500, 1300),
+            new Vector2d(500, 2000), new Vector2d(500, 2700));
+    private Path path;
+
+    private final Group controlLines = new Group();
     private final Polyline curveLine = new Polyline();
+    private final Group handles = new Group();
+    private final Group distances = new Group();
+    private final Circle hoverDot = new Circle(5, Color.WHITE);
+    private final Text hoverText = new Text();
     private final TextArea code = new TextArea();
     private final ChoiceBox<String> facing = new ChoiceBox<>();
-    Vector2d p0 = new Vector2d(500, 500);
-    Vector2d p1 = new Vector2d(500, 3000);
-    Vector2d p2 = new Vector2d(3000, 3000);
-    Vector2d p3 = new Vector2d(3000, 500);
+    private final Button removeCurve = new Button("Remove curve");
+
     @Override
     public void start(Stage stage) {
         ImageView fieldImage = new ImageView(new Image(getClass().getResourceAsStream("/field.png")));
         fieldImage.setFitWidth(SIZE);
         fieldImage.setFitHeight(SIZE);
-        controlLines.setStroke(Color.LIGHTGRAY);
         curveLine.setStroke(Color.YELLOW);
         curveLine.setStrokeWidth(3);
+        hoverText.setFill(Color.WHITE);
+        distances.setMouseTransparent(true);
+        hoverDot.setMouseTransparent(true);
+        hoverText.setMouseTransparent(true);
 
-        Circle h0 = createHandle(p0, Color.LIMEGREEN, 1);
-        Circle h1 = createHandle(p1, Color.DODGERBLUE, 2);
-        Circle h2 = createHandle(p2, Color.DODGERBLUE, 3);
-        Circle h3 = createHandle(p3, Color.RED, 4);
-
-        Group field = new Group(fieldImage, controlLines, curveLine, h0, h1, h2, h3);
+        Group field = new Group(fieldImage, controlLines, curveLine, distances, hoverDot, hoverText, handles);
+        field.setOnMouseMoved(e -> showDistanceAt(e.getX(), e.getY()));
         Pane fieldPane = new Pane(field);
         fieldPane.setPrefSize(SIZE, SIZE);
         fieldPane.setMinSize(0, 0);
@@ -77,7 +84,8 @@ public class Main extends Application {
 
         BorderPane root = new BorderPane(fieldPane);
         root.setBottom(createCodeBar());
-        drawCurve();
+        createHandles();
+        drawPath();
 
         stage.setScene(new Scene(root));
         stage.setTitle("Odyssey Path Editor");
@@ -92,7 +100,7 @@ public class Main extends Application {
 
         facing.getItems().addAll("right", "up", "left", "down"); // 90 degrees apart, counterclockwise
         facing.getSelectionModel().select(0);
-        facing.setOnAction(e -> drawCurve());
+        facing.setOnAction(e -> drawPath());
 
         Button copy = new Button("Copy code");
         copy.setOnAction(e -> {
@@ -101,13 +109,39 @@ public class Main extends Application {
             Clipboard.getSystemClipboard().setContent(content);
         });
 
-        HBox bar = new HBox(10, code, new VBox(6, new Label("Robot starts facing"), facing, copy));
+        Button addCurve = new Button("Add curve");
+        addCurve.setOnAction(e -> {
+            points.addCurve();
+            createHandles();
+            drawPath();
+        });
+        removeCurve.setOnAction(e -> {
+            points.removeCurve();
+            createHandles();
+            drawPath();
+        });
+        for (Button button : new Button[] {addCurve, removeCurve, copy}) button.setMaxWidth(Double.MAX_VALUE);
+
+        VBox buttons = new VBox(6, new Label("Robot starts facing"), facing, addCurve, removeCurve, copy);
+        buttons.setMinWidth(130);
+        HBox bar = new HBox(10, code, buttons);
         bar.setPadding(new Insets(10));
         return bar;
     }
 
-    private Circle createHandle(Vector2d vector, Color color, int index) {
-        Circle circle = new Circle(fieldX_MM_TO_PX(vector.getX()), fieldY_MM_TO_PX(vector.getY()), 8, color);
+    private void createHandles() {
+        handles.getChildren().clear();
+        int last = points.size() - 1;
+        for (int i = 0; i <= last; i++) {
+            Color color = i == 0 ? Color.LIMEGREEN : i == last ? Color.RED
+                    : PathPoints.isOnPath(i) ? Color.ORANGE : Color.DODGERBLUE;
+            handles.getChildren().add(createHandle(i, color));
+        }
+        removeCurve.setDisable(points.getCurveCount() == 1);
+    }
+
+    private Circle createHandle(int index, Color color) {
+        Circle circle = new Circle(PathPoints.isOnPath(index) ? 8 : 6, color);
 
         final double[] dragDelta = new double[2];
 
@@ -117,47 +151,69 @@ public class Main extends Application {
         });
 
         circle.setOnMouseDragged(e -> {
-            circle.setCenterX(clampToField(e.getX() + dragDelta[0]));
-            circle.setCenterY(clampToField(e.getY() + dragDelta[1]));
-
-            Vector2d updatedVector = new Vector2d(
-                    fieldX_PX_TO_MM(circle.getCenterX()),
-                    fieldY_PX_TO_MM(circle.getCenterY())
-            );
-            switch (index) {
-                case 1:
-                    p0 = updatedVector;
-                    break;
-                case 2:
-                    p1 = updatedVector;
-                    break;
-                case 3:
-                    p2 = updatedVector;
-                    break;
-                case 4:
-                    p3 = updatedVector;
-                    break;
-            }
-
-            drawCurve();
+            points.move(index, new Vector2d(
+                    fieldX_PX_TO_MM(e.getX() + dragDelta[0]),
+                    fieldY_PX_TO_MM(e.getY() + dragDelta[1])));
+            drawPath();
         });
 
         return circle;
     }
 
-    private static double clampToField(double px) {
-        return Math.max(0, Math.min(SIZE, px));
+    private void drawPath() {
+        path = points.getPath();
+        hoverDot.setVisible(false);
+        hoverText.setVisible(false);
+
+        for (int i = 0; i < points.size(); i++) {
+            Circle handle = (Circle) handles.getChildren().get(i);
+            handle.setCenterX(fieldX_MM_TO_PX(points.get(i).getX()));
+            handle.setCenterY(fieldY_MM_TO_PX(points.get(i).getY()));
+        }
+
+        controlLines.getChildren().clear();
+        curveLine.getPoints().clear();
+        distances.getChildren().clear();
+        double distance = 0;
+        for (int c = 0; c < points.getCurveCount(); c++) {
+            for (int i = 3 * c; i < 3 * c + 3; i += 2) { // from the ends of the curve to their controls
+                Polyline line = new Polyline();
+                addPoint(line, points.get(i));
+                addPoint(line, points.get(i + 1));
+                line.setStroke(Color.LIGHTGRAY);
+                controlLines.getChildren().add(line);
+            }
+            BezierCurve curve = points.getCurve(c);
+            for (int i = 0; i <= 200; i++) addPoint(curveLine, curve.getPoint(i / 200.0));
+
+            distance += curve.getLength(1);
+            Text text = new Text();
+            text.setFill(Color.WHITE);
+            putText(text, points.get(3 * c + 3), distance);
+            distances.getChildren().add(text);
+        }
+
+        code.setText(PathCode.of(points, facing.getSelectionModel().getSelectedIndex() * Math.PI / 2));
     }
 
-    private void drawCurve() {
-        controlLines.getPoints().clear();
-        for (Vector2d p : new Vector2d[] {p0, p1, p2, p3}) addPoint(controlLines, p);
+    // the number to use in plan.at()
+    private void showDistanceAt(double x, double y) {
+        double distance = path.getDistanceOnPath(new Vector2d(fieldX_PX_TO_MM(x), fieldY_PX_TO_MM(y)));
+        Vector2d closest = path.getPointOnPath(distance).getPosition();
+        hoverDot.setCenterX(fieldX_MM_TO_PX(closest.getX()));
+        hoverDot.setCenterY(fieldY_MM_TO_PX(closest.getY()));
+        boolean near = Math.hypot(hoverDot.getCenterX() - x, hoverDot.getCenterY() - y) < 12;
+        hoverDot.setVisible(near);
+        hoverText.setVisible(near);
+        putText(hoverText, closest, distance);
+    }
 
-        BezierCurve curve = new BezierCurve(p0, p1, p2, p3, new ConstantInterpolator(0));
-        curveLine.getPoints().clear();
-        for (int i = 0; i <= 200; i++) addPoint(curveLine, curve.getPoint(i / 200.0));
-
-        code.setText(PathCode.of(p0, p1, p2, p3, facing.getSelectionModel().getSelectedIndex() * Math.PI / 2));
+    private static void putText(Text text, Vector2d at, double distance) {
+        text.setText(Math.round(distance) + " mm");
+        double x = fieldX_MM_TO_PX(at.getX());
+        double width = text.getLayoutBounds().getWidth();
+        text.setX(x + 14 + width > SIZE ? x - 14 - width : x + 14);
+        text.setY(Math.max(12, fieldY_MM_TO_PX(at.getY()) - 6));
     }
 
     private static void addPoint(Polyline line, Vector2d p) {
