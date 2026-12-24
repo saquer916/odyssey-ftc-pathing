@@ -136,7 +136,7 @@ export const RouteDemo = () => {
   const steps = [
     { name: "Start", pose: [-40.2, -63.5, 90], line: "", code: "localizer.setPose(START);", text: "The back of the robot is against the audience wall, with 4 pollen loaded." },
     { name: "Shoot the preloads", pose: [-43, -46, 45], line: "M-40.2 -63.5 L-43 -46", code: "driveTo(SHOOT_1); shoot();", text: "4 pollen go in with the 3 nectar that are already there. That makes the first tip." },
-    { name: "Clear the garden", pose: [-60.8, -64.4, 180], line: "M-43 -46 L-49 -64.4 L-60.8 -64.4", code: "driveTo(GARDEN); grab(GARDEN_WALL);", text: "The robot drives along the wall and picks up 4 pollen." },
+    { name: "Clear the garden", pose: [-60.8, -64.4, 180], line: "M-43 -46 L-49 -64.4 L-60.8 -64.4", code: "driveTo(GARDEN); grab(GARDEN_WALL);", text: "The robot drives along the audience wall and picks up 4 pollen." },
     { name: "Shoot from the other side", pose: [-43, 46, -45], line: "M-60.8 -64.4 C-40 -62 -44 10 -43 46", code: "driveTo(SHOOT_2, ...); shoot();", text: "The other cell is up now. The path bends out from the wall first, then goes past the flower and the hive." },
     { name: "Clear the loading zone", pose: [-60.8, 35.5, 180], line: "M-43 46 L-52 27.5 L-60.8 27.5 L-52 35.5 L-60.8 35.5", code: "grab(LOADING_WALL_1); grab(LOADING_WALL_2);", text: "4 more pollen are in a row along the wall, so the robot grabs at both ends." },
     { name: "Shoot again", pose: [-43, 46, -45], line: "M-60.8 35.5 L-43 46", code: "driveTo(SHOOT_2); shoot();", text: "That makes 8 pollen in this cell, and the second tip." },
@@ -147,7 +147,7 @@ export const RouteDemo = () => {
   const button = (off) => ({ padding: "6px 14px", borderRadius: 8, border: "1px solid rgba(127,127,127,.4)", opacity: off ? 0.4 : 1, cursor: off ? "default" : "pointer", fontSize: 14 });
   return (
     <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 20, alignItems: "center" }}>
-      <svg viewBox="-73 -73 76 151" style={{ width: "100%", maxWidth: 300, display: "block", margin: "0 auto" }} role="img" aria-label="Map of the red half of the field with the route of the robot">
+      <svg viewBox="-73 -73 76 151" style={{ width: "100%", maxWidth: 230, display: "block", margin: "0 auto" }} role="img" aria-label="Map of the red half of the field with the route of the robot">
         <g transform="scale(1 -1)">
           {[-47, -23.5, 0].map((x) => <line key={x} x1={x} x2={x} y1={-70.7} y2={70.7} stroke="currentColor" strokeOpacity={0.12} strokeWidth={0.4} />)}
           {[-47, -23.5, 0, 23.5, 47].map((y) => <line key={y} x1={-70.7} x2={3} y1={y} y2={y} stroke="currentColor" strokeOpacity={0.12} strokeWidth={0.4} />)}
@@ -168,7 +168,8 @@ export const RouteDemo = () => {
           </g>
         </g>
         <text x={-12.7} y={1.6} textAnchor="middle" fontSize={4.6} fill="currentColor">Hive</text>
-        <text x={-57} y={-50} textAnchor="middle" fontSize={4.2} fill="currentColor">Loading zone</text>
+        <text x={-69.5} y={-18} fontSize={4.6} fill="currentColor">Loading zone</text>
+        <text x={-69.5} y={64} fontSize={4.6} fill="currentColor">Garden</text>
         <text x={-34} y={76.5} textAnchor="middle" fontSize={4.6} fill="currentColor" fillOpacity={0.7}>Audience</text>
       </svg>
       <div style={{ display: "grid", gap: 10, fontSize: 14, minWidth: 0 }} aria-live="polite">
