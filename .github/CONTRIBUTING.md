@@ -27,31 +27,28 @@ If you've never made a pull request, this is the whole process.
 
 1. **Fork** the repo: the *Fork* button on GitHub makes your own copy under your account.
 2. **Clone** your fork and open it in Android Studio (the same setup used for FTC robot code).
-3. **Make a branch** off `test` for your change. Name it after what it does, e.g.
+3. **Make a branch** off `main` for your change. Name it after what it does, e.g.
    `fix/heading-wraparound` or `docs/tuning-guide`.
    ```
-   git checkout test
+   git checkout main
    git pull
    git checkout -b fix/heading-wraparound
    ```
 4. **Make your change**, and keep it to one thing. Two unrelated fixes are two pull requests.
 5. **Check it** (see [Testing your change](#testing-your-change)).
-6. **Push** the branch to your fork and open a **pull request into `test`**.
-   On the "Open a pull request" page, set **base: `test`**. GitHub suggests `main` by default, so
-   change it.
+6. **Push** the branch to your fork and open a **pull request into `main`**.
 7. **Review.** The tests and the simulator run automatically on your pull request. On your first
    one, a maintainer has to click *Approve and run* first; GitHub requires that for new contributors.
    A maintainer reads the change and may ask questions or for changes. That's normal and not a rejection: push more commits to the
    same branch and the pull request updates.
-8. **Merge.** Once it's approved, a maintainer merges it into `test`. After it's been tried on a
-   robot, `test` is merged into `main`.
+8. **Merge.** Once it's approved, a maintainer merges it into `main`. It reaches robots with the next
+   release, like `v0.3.0`.
 
 ### Branches
 
 | Branch | Purpose |
 |---|---|
-| `main` | Stable. Only updated from `test` after testing on a robot. Don't open pull requests into it. |
-| `test` | Where finished changes come together. **Open pull requests here.** |
+| `main` | The newest version. **Open pull requests here.** |
 | your branch | One change, e.g. `fix/…`, `feat/…`, `docs/…`. Deleted after it's merged. |
 
 ## Testing your change

@@ -231,12 +231,12 @@ runs the tests and simulates every OpMode in `examples/` on each push. Open the
 
 | Branch | What it's for |
 |---|---|
-| `main` | The stable version, and what this page shows. It moves forward only after `test` has been tried on the real robot. `PathFollower` is the exception: it's here, but has only been simulated so far. |
-| `test` | Where finished work comes together. Every pull request targets `test`; this is the branch to build and try. |
-| `fix/…`, `docs/…`, `ci/…`, `tune/…`, `sample/…` | One change each. They're opened as a pull request into `test` and can be deleted once merged. |
+| `main` | The newest version, and what this page shows. Every pull request goes here. |
+| `fix/…`, `docs/…`, `ci/…`, `tune/…`, `sample/…` | One change each, deleted after it's merged. |
 
-The flow is: make a branch for one change → open a pull request into `test` → review (the
-simulator runs on it) → merge into `test` → try it on the robot → merge `test` into `main`.
+The flow is: make a branch for one change → open a pull request into `main` → review (the
+simulator runs on it) → merge. For your robot, use a released version like `v0.3.0`, since `main` can
+change any day.
 
 ## Roadmap
 
@@ -253,8 +253,8 @@ Known limits, roughly in order of importance:
 ## Contributing
 
 Help is very welcome, especially with the roadmap, and beginners are welcome too. See
-[CONTRIBUTING.md](.github/CONTRIBUTING.md) for how it works, step by step. Pull requests go into the
-`test` branch.
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) for how it works, step by step. Pull requests go into
+`main`.
 
 ## Credits and license
 

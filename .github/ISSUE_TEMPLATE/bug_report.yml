@@ -38,7 +38,7 @@ body:
     id: branch
     attributes:
       label: Branch or commit
-      description: e.g. `test`, or a commit hash.
+      description: e.g. `v0.3.0`, `main`, or a commit hash.
   - type: textarea
     id: output
     attributes:

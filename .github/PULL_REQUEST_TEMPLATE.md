@@ -1,4 +1,4 @@
-<!-- Thanks for contributing! Check the base branch above: it should be `test`, not `main`. -->
+<!-- Thanks for contributing! -->
 
 ## What does this change?
 
@@ -12,7 +12,6 @@
 
 
 ## Checklist
-- [ ] The base branch is `test`
 - [ ] It does one thing
 - [ ] `./gradlew :odyssey-core:test :odyssey-sim:test` passes (or the Actions check is green)
 - [ ] If it changes how the robot drives, I've included simulator results
