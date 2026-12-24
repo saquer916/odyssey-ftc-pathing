@@ -1,0 +1,74 @@
+{
+  "theme": "mint",
+  "version": 2,
+  "name": "Odyssey",
+  "colors": {
+    "primary": "#0E7490",
+    "light": "#22D3EE",
+    "dark": "#0E7490"
+  },
+  "navbar": {
+    "links": [
+      {
+        "href": "https://github.com/saquer916/odyssey-ftc-pathing",
+        "label": "GitHub"
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/saquer916/odyssey-ftc-pathing"
+    }
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view"
+    ]
+  },
+  "description": "Path following for FTC mecanum robots. Draw a path, and Odyssey plans how fast to drive it and keeps the robot on it.",
+  "icons": {
+    "library": "lucide"
+  },
+  "navigation": {
+    "global": {
+      "anchors": [
+        {
+          "anchor": "Documentation",
+          "icon": "book-open-cover",
+          "href": "https://mintlify.com/docs"
+        },
+        {
+          "anchor": "Blog",
+          "icon": "newspaper",
+          "href": "https://mintlify.com/blog"
+        }
+      ]
+    },
+    "pages": [
+      {
+        "group": "Getting Started",
+        "pages": [
+          "index",
+          "quickstart"
+        ]
+      },
+      {
+        "group": "Get started",
+        "pages": []
+      },
+      {
+        "group": "Guides",
+        "pages": []
+      },
+      {
+        "group": "Concepts",
+        "pages": []
+      },
+      {
+        "group": "Reference",
+        "pages": []
+      }
+    ]
+  }
+}
