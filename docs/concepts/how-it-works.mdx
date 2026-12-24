@@ -62,14 +62,13 @@ The follower keeps holding the last position. `isDone()` turns true when the pla
 export const MotorDemo = () => {
   const [volts, setVolts] = useState(12.5);
   const [speed, setSpeed] = useState(800);
-  // FastPath's constants and the defaults in MotionLimits
   const kS = 0.11265;
   const kV = 0.000444;
   const kA = 0.000154;
   const maxAccel = 5000;
   const sag = 1.1;
   const top = (0.92 * volts) / 12;
-  const friction = (sag * kS) / 1.05; // how MecanumModel fades kS in the plan
+  const friction = (sag * kS) / 1.05;
   const hold = (v) => kV * v + friction;
   const left = (v) => Math.min(maxAccel, (top - hold(v)) / (sag * kA));
   const topSpeed = (top - friction) / kV;
@@ -78,7 +77,8 @@ export const MotorDemo = () => {
   const px = (v) => 80 + (v / maxSpeed) * 600;
   const py = (a) => 260 - (a / 5000) * 230;
   const curve = Array.from({ length: 111 }, (_, i) => i * 20).filter((v) => v <= topSpeed);
-  const area = `${px(0)},${py(0)} ${curve.map((v) => `${px(v)},${py(left(v))}`).join(" ")} ${px(topSpeed)},${py(0)}`;
+  const line = curve.map((v) => `${px(v)},${py(left(v))}`).join(" ");
+  const area = `${px(0)},${py(0)} ${line} ${px(topSpeed)},${py(0)}`;
   const share = Math.round((hold(shown) / top) * 100);
   return (
     <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
@@ -95,7 +95,7 @@ export const MotorDemo = () => {
         <text x={380} y={302} textAnchor="middle" fontSize="13" fill="currentColor">Speed (mm/s)</text>
         <text x={18} y={145} textAnchor="middle" fontSize="13" fill="currentColor" transform="rotate(-90 18 145)">Speeding up (mm/s²)</text>
         <polygon points={area} fill="#0891b2" fillOpacity={0.18} />
-        <polyline points={curve.map((v) => `${px(v)},${py(left(v))}`).join(" ")} fill="none" stroke="#0891b2" strokeWidth={3} />
+        <polyline points={line} fill="none" stroke="#0891b2" strokeWidth={3} />
         <line x1={px(shown)} x2={px(shown)} y1={py(0)} y2={py(left(shown))} stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 4" />
         <circle cx={px(shown)} cy={py(left(shown))} r={6} fill="#f59e0b" />
       </svg>
