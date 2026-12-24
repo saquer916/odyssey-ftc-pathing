@@ -1,0 +1,85 @@
+---
+title: "Test an OpMode in the simulator"
+sidebarTitle: "Simulator"
+description: "Run a real FTC OpMode file on a simulated mecanum robot with the Odyssey simulator, then compare where the robot went with the path you planned."
+keywords: ["simulator", "simulation", "testing", "GitHub Actions", "report"]
+---
+
+The Odyssey simulator takes an OpMode `.java` file, runs it on a model of a mecanum robot, and shows where the robot went compared to the path. Use it to catch bugs before they reach the robot, or to work on an auto when you don't have the robot with you.
+
+## Run it
+
+Download the repo, then give the simulator a file:
+
+<CodeGroup>
+
+```bash Mac and Linux
+git clone https://github.com/saquer916/odyssey-ftc-pathing.git
+cd odyssey-ftc-pathing
+./gradlew :odyssey-sim:run --args="examples/FastPath.java"
+```
+
+```powershell Windows
+git clone https://github.com/saquer916/odyssey-ftc-pathing.git
+cd odyssey-ftc-pathing
+.\gradlew.bat :odyssey-sim:run --args="examples/FastPath.java"
+```
+
+</CodeGroup>
+
+You get a summary like this:
+
+```text
+path: 1641.5 mm, ends at (1000.0, 800.0) heading 90.0 deg
+robot: ended at (999.6, 800.4) heading 90.0 deg after moving 1641.8 mm
+vs path: ended 0.6 mm from its end (heading -0.0 deg off), strayed up to 2.0 mm from it
+```
+
+It also writes two files to `odyssey-sim/out/<OpMode>/`:
+
+- `report.html` shows the path, where the robot really went and where the Pinpoint thought it was, plus speed, wheel powers and battery voltage over time.
+- `trace.csv` has the same data every 10 ms.
+
+<Frame caption="Part of the report for FastPath.">
+  <img src="/images/simulator-report.png" alt="Simulator report showing the planned path and the path the robot drove on a field, with a summary of the run" />
+</Frame>
+
+<Tip>
+  The report can only draw your path if the OpMode keeps it in a field, like `private Path path;`. A path in a local variable still drives fine, but there's nothing to compare against.
+</Tip>
+
+## Options
+
+| Option | What it does |
+|---|---|
+| `--time <s>` | How long to run after START. The default is 30 for `@Autonomous` and 10 for everything else. |
+| `--set key=value` | Changes the robot. You can use it more than once. |
+| `--out <dir>` | Where the files go. |
+
+For example, this runs a heavier robot with a tired battery:
+
+```bash
+./gradlew :odyssey-sim:run --args="path/to/MyAuto.java --set robot.massKg=16 --set battery.openCircuitVolts=12.2"
+```
+
+Every setting is in [`robot.properties`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/odyssey-sim/src/main/resources/odysseysim/robot.properties), with where its default comes from.
+
+## What your OpMode can use
+
+The simulated robot has four drive motors (`leftFront`, `rightFront`, `leftBack`, `rightBack`), a Pinpoint called `localizer`, and the hub's voltage sensor. The simulator also has stand-ins for the FTC SDK classes that most OpModes use, like `OpMode`, `LinearOpMode`, `DcMotorEx`, `ElapsedTime` and `Telemetry`.
+
+- Asking `hardwareMap` for anything else, like an intake, fails the way a missing device does on the robot. Take those lines out to simulate the driving.
+- Your other classes don't come along. The OpMode has to be one file.
+- `RUN_TO_POSITION` and `setVelocity` aren't simulated.
+
+## Without setting up a computer
+
+The repo runs the simulator on GitHub for every push, so you can test an auto from a browser:
+
+1. Fork the repo and turn on Actions in your fork, in its **Actions** tab.
+2. Add your OpMode to the `examples/` folder on github.com.
+3. Open the **Actions** tab and click the run. The summary shows how each OpMode did, and the full reports are under **Artifacts**.
+
+## What it can't tell you
+
+The wheels never slip, the robot only hits walls, and nobody is on the gamepads. The simulator is for finding bugs and comparing changes. It doesn't replace trying things on the real robot.

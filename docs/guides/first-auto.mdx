@@ -1,0 +1,236 @@
+---
+title: "Write your first autonomous"
+sidebarTitle: "First auto"
+description: "Build a full Odyssey autonomous for FTC: plan several paths before the match, run an intake while driving, wait in place, and hold the end position."
+keywords: ["autonomous", "OpMode", "LinearOpMode", "actions", "intake", "MotionProfile", "hold"]
+---
+
+An Odyssey autonomous has three parts: make the paths, plan them before the match starts, and drive them one after the other. This guide gives you a complete OpMode that drives out, runs an intake on the way, waits, and drives back. Do the [quickstart](/quickstart) first, because you need the numbers from Auto Tune.
+
+## The whole OpMode
+
+Copy this into your TeamCode folder and put in your own constants. It needs about 1.1 m clear in front of the robot and 0.9 m to its left. If your robot doesn't have a motor called `intake`, delete the line that gets it and both `.at(...)` lines, and end each `follower.plan(...)` with a `;`.
+
+```java MyAuto.java expandable
+package org.firstinspires.ftc.teamcode;
+
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.util.ElapsedTime;
+
+import com.odysseypathing.control.MecanumModel;
+import com.odysseypathing.follower.FollowerGains;
+import com.odysseypathing.follower.PathFollower;
+import com.odysseypathing.ftc.MecanumDrive;
+import com.odysseypathing.ftc.PinpointLocalizer;
+import com.odysseypathing.geometry.Vector2d;
+import com.odysseypathing.path.BezierCurve;
+import com.odysseypathing.path.MotionLimits;
+import com.odysseypathing.path.MotionProfile;
+import com.odysseypathing.path.Path;
+import com.odysseypathing.path.heading.LinearInterpolator;
+
+@Autonomous(name = "My Auto")
+public class MyAuto extends LinearOpMode {
+
+    // from AutoTune, and lX and lY from a ruler
+    private static final double kS = 0.11265261;
+    private static final double kV = 0.000444;
+    private static final double kA = 0.000154;
+    private static final double lX = 140.25;
+    private static final double lY = 221.75;
+    private static final double PACE = 0.4;
+
+    private PinpointLocalizer localizer;
+    private MecanumDrive drive;
+    private PathFollower follower;
+    private final ElapsedTime clock = new ElapsedTime();
+
+    @Override
+    public void runOpMode() {
+        DcMotorEx leftFront = hardwareMap.get(DcMotorEx.class, "leftFront");
+        DcMotorEx rightFront = hardwareMap.get(DcMotorEx.class, "rightFront");
+        DcMotorEx leftBack = hardwareMap.get(DcMotorEx.class, "leftBack");
+        DcMotorEx rightBack = hardwareMap.get(DcMotorEx.class, "rightBack");
+        DcMotorEx intake = hardwareMap.get(DcMotorEx.class, "intake");
+
+        GoBildaPinpointDriver pinpointDriver = hardwareMap.get(GoBildaPinpointDriver.class, "localizer");
+        // the pinpointDriver lines from AutoTune go here
+        pinpointDriver.resetPosAndIMU();
+        localizer = new PinpointLocalizer(pinpointDriver);
+
+        drive = new MecanumDrive(kS, kV, kA, lX, lY, leftFront, rightFront, leftBack, rightBack,
+                hardwareMap.voltageSensor.iterator().next());
+        // the setDirection lines go here, if AutoTune gave you any
+        follower = new PathFollower(localizer, new MecanumModel(kS, kV, kA, lX, lY),
+                new MotionLimits().pace(PACE), new FollowerGains());
+
+        // forward and to the left, turning left on the way
+        Path out = new Path(new BezierCurve(
+                new Vector2d(0, 0), new Vector2d(400, 0),
+                new Vector2d(800, 200), new Vector2d(800, 600),
+                new LinearInterpolator(0, Math.PI / 2)));
+        // the same curve backward
+        Path back = new Path(new BezierCurve(
+                new Vector2d(800, 600), new Vector2d(800, 200),
+                new Vector2d(400, 0), new Vector2d(0, 0),
+                new LinearInterpolator(Math.PI / 2, 0)));
+
+        // plan before the match starts
+        MotionProfile outPlan = follower.plan(out, drive.getVoltage())
+                .at(500, () -> intake.setPower(1));
+        MotionProfile backPlan = follower.plan(back, drive.getVoltage())
+                .at(300, () -> intake.setPower(0));
+
+        telemetry.addData("Planned time (s)", outPlan.getDuration() + backPlan.getDuration());
+        telemetry.update();
+        waitForStart();
+
+        run(outPlan);
+        pause(0.5);
+        run(backPlan);
+        while (opModeIsActive()) step(); // hold the end until the match is over
+    }
+
+    // drives a path, and gives up a second after it should have been done
+    private void run(MotionProfile plan) {
+        follower.follow(plan);
+        ElapsedTime timer = new ElapsedTime();
+        while (opModeIsActive() && !follower.isDone() && timer.seconds() < plan.getDuration() + 1) step();
+    }
+
+    // waits, but keeps holding the robot in place
+    private void pause(double seconds) {
+        ElapsedTime timer = new ElapsedTime();
+        while (opModeIsActive() && timer.seconds() < seconds) step();
+    }
+
+    // one loop of following
+    private void step() {
+        localizer.update();
+        drive.setPowers(follower.update(clock.seconds(), drive.getVoltage()));
+        telemetry.addData("Pose", localizer.getPose());
+        telemetry.addData("Distance (mm)", follower.getDistance());
+        telemetry.update();
+    }
+}
+```
+
+## How it works
+
+<Steps>
+  <Step title="Make the paths">
+    Each `BezierCurve` has four points and a heading. The robot starts at the first point, ends at the last one, and the two in between bend the curve. [Paths and headings](/concepts/paths) has a curve you can drag around, and the [path editor](/guides/path-editor) writes this code for you.
+  </Step>
+  <Step title="Plan before the match">
+    `follower.plan()` works out the speed for the whole path. It takes a few milliseconds, so do it before `waitForStart()` for every path you know.
+  </Step>
+  <Step title="Add actions">
+    `.at(500, ...)` runs once, when the robot has really driven 500 mm along the path. If the robot gets stuck before that, the action waits too.
+  </Step>
+  <Step title="Drive">
+    `follower.follow(plan)` starts a path. After that, every loop has to update the localizer, ask the follower for powers, and send them to the motors. That's what `step()` does.
+  </Step>
+  <Step title="Keep calling step()">
+    When a path is done, the follower holds the robot at the end of it, but only while you keep calling `update()`. That's why `pause()` calls `step()` and doesn't use `sleep()`.
+  </Step>
+</Steps>
+
+## Do something on the way
+
+Add as many actions as you want, in any order:
+
+```java
+MotionProfile plan = follower.plan(path, drive.getVoltage())
+        .at(200, () -> intake.setPower(1))
+        .at(path.getTotalLength(), () -> intake.setPower(0));
+```
+
+An action at the full length also runs if the robot stops a few millimeters short, as long as the path counts as done.
+
+<Warning>
+  Keep actions quick. Set a motor or a servo, and don't wait for it, because the robot is still driving while the action runs.
+</Warning>
+
+The path editor shows how far along the path any spot is, so you don't have to guess the number.
+
+## Drive through a point without stopping
+
+The robot stops at the end of every path. To drive through a point, put both curves in one `Path`:
+
+```java
+Path path = new Path(
+        new BezierCurve(
+                new Vector2d(0, 0), new Vector2d(200, 0),
+                new Vector2d(400, 0), new Vector2d(600, 0),
+                new ConstantInterpolator(0)),
+        new BezierCurve(
+                new Vector2d(600, 0), new Vector2d(850, 0),
+                new Vector2d(1000, 150), new Vector2d(1000, 400),
+                new LinearInterpolator(0, Math.PI / 2)));
+```
+
+The curves have to meet smoothly, or the robot goes wide at the corner. See [Join curves](/concepts/paths#join-curves).
+
+## Go slower on one path
+
+The follower reads `MotionLimits` when you plan. Keep the object, change it, and plan the next path:
+
+```java
+MotionLimits limits = new MotionLimits();
+PathFollower follower = new PathFollower(localizer, model, limits, new FollowerGains());
+
+MotionProfile fast = follower.plan(toSpot, drive.getVoltage());
+limits.pace(0.5);
+MotionProfile slow = follower.plan(intoBalls, drive.getVoltage());
+```
+
+## Start somewhere other than (0, 0)
+
+After `resetPosAndIMU()`, the robot's starting spot is (0, 0) and the way it faces is +X. To use field coordinates, tell the Pinpoint where the robot really is, right after the match starts:
+
+```java
+waitForStart();
+localizer.setPose(new Pose2d(300, 1200, -Math.PI / 2));
+sleep(20); // the Pinpoint needs a moment
+localizer.update();
+```
+
+Then write the paths in the same coordinates. [Units and coordinates](/concepts/coordinates) explains the directions.
+
+## Turn on the spot
+
+A path needs some length, so use `hold()` to turn in place. Give it the position the robot is at and the new heading:
+
+```java
+Pose2d now = localizer.getPose();
+follower.hold(new Pose2d(now.getX(), now.getY(), Math.PI / 2));
+while (opModeIsActive() && !follower.isDone()) step();
+```
+
+`hold()` also works for small moves, like lining up again after a bump. It goes there as hard as it can and ignores `pace`, so use a path for anything longer.
+
+## Change plans while driving
+
+If the robot is still moving when the next path starts, plan with its speed so it doesn't jerk:
+
+```java
+Velocity2d velocity = localizer.getVelocity();
+double speed = Math.hypot(velocity.getX(), velocity.getY());
+follower.follow(follower.plan(next, drive.getVoltage(), speed));
+```
+
+The new path should start where the robot is and go the way it's already moving.
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Draw a path" icon="pen-tool" href="/guides/path-editor">
+    Drag a curve on the field and copy the code.
+  </Card>
+  <Card title="Simulate it" icon="monitor-play" href="/guides/simulator">
+    Run your auto on a computer before it touches the robot.
+  </Card>
+</Columns>

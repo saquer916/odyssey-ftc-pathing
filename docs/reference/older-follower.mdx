@@ -1,0 +1,81 @@
+---
+title: "The older Follower and VelocityProfile"
+sidebarTitle: "Older follower"
+description: "Reference for Odyssey's first follower, with VelocityProfile and PIDController, and how to move an OpMode from it to the newer PathFollower."
+keywords: ["Follower", "VelocityProfile", "PIDController", "DriveSignal", "SamplePath", "migrate"]
+---
+
+`Follower` is the first follower Odyssey had. It still works, but [`PathFollower`](/reference/path-follower) is faster and stays closer to the path in the simulator, so use that one for anything new. This page is for OpModes that already use the older one.
+
+## What's different
+
+| | `Follower` | `PathFollower` |
+|---|---|---|
+| Plan | `VelocityProfile`: one top speed and one acceleration | `MotionProfile`: as fast as the motors can go at each spot |
+| Output | `DriveSignal` for `drive.drive()` | Four powers for `drive.setPowers()` |
+| Actions on the way | No | `plan.at()` |
+| Knows when it's behind | No | Yes, the plan waits |
+| Example | [`SamplePath`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/examples/SamplePath.java) | [`FastPath`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/examples/FastPath.java) |
+
+Paths, curves and heading interpolators are the same for both.
+
+## Use it
+
+```java
+VelocityProfile profile = new VelocityProfile(path, maxVelocity, maxAccel, maxBrake, maxCentripetal, 1.25);
+
+PIDController translational = new PIDController(0, 30, 8.1, 2.0); // target, kP, kI, kD
+translational.setOutputLimits(-1900, 1900);
+PIDController heading = new PIDController(0, 13.0, 0, 0.066);
+heading.setOutputLimits(-1.32, 1.32);
+
+Follower follower = new Follower(path, localizer, profile, translational, heading, minDriveSpeed, floorCutoff);
+
+// every loop
+localizer.update();
+drive.drive(follower.update(timer.seconds()));
+```
+
+| Setting | In SamplePath | What it is |
+|---|---|---|
+| `maxVelocity` | 890 mm/s | Top speed |
+| `maxAccel` | 3160 mm/s² | Speeding up |
+| `maxBrake` | 560 mm/s² | Slowing down |
+| `maxCentripetal` | 2275 mm/s² | Pushing sideways in curves |
+| `1.25` | 1.25 mm | How far apart the planned speeds are |
+| `minDriveSpeed` | 255 mm/s | Keeps the robot from stalling, since the plan starts and ends at 0 |
+| `floorCutoff` | 0 mm | How far from the end `minDriveSpeed` stops counting |
+
+`follower.getDistance()` and `follower.getDistanceRemaining()` work here too.
+
+<Warning>
+  Keep `minDriveSpeed` above `(kA / kV) × maxBrake`, which is about 0.35 × `maxBrake` on our robot. Below that, braking cancels it out near the end, and the robot stops short.
+</Warning>
+
+If the robot shakes, halve the translational `kP` and `kI` first.
+
+## Move to PathFollower
+
+<Steps>
+  <Step title="Replace the follower">
+    Delete the `VelocityProfile`, both `PIDController`s and the `Follower`. Your path stays the same.
+
+    ```java
+    PathFollower follower = new PathFollower(localizer, new MecanumModel(kS, kV, kA, lX, lY),
+            new MotionLimits().pace(0.4), new FollowerGains());
+    MotionProfile plan = follower.plan(path, drive.getVoltage());
+    ```
+  </Step>
+  <Step title="Start it">
+    Call `follower.follow(plan)` in `start()`.
+  </Step>
+  <Step title="Change the loop">
+    ```java
+    localizer.update();
+    drive.setPowers(follower.update(timer.seconds(), drive.getVoltage()));
+    ```
+  </Step>
+  <Step title="Speed it up again">
+    Change `pace` from 0.4 to 0.7, then to 1. Don't bring over your old speed limits or gains, because they mean something else here.
+  </Step>
+</Steps>

@@ -1,0 +1,73 @@
+---
+title: "MotionLimits and FollowerGains settings"
+sidebarTitle: "Settings"
+description: "Every Odyssey setting with its default: speed, acceleration and braking limits, corner cutting, PID gains, and when a path counts as done."
+keywords: ["MotionLimits", "FollowerGains", "gains", "PID", "maxAccel", "pace", "tolerance", "cornerCut"]
+---
+
+Odyssey has two sets of settings. `MotionLimits` says how hard the robot may drive, and `FollowerGains` says how hard it corrects. The defaults were tuned in the simulator with light and heavy robots, so start with them and change one thing at a time.
+
+Every method returns the same object, so you can write them in a row:
+
+```java
+new MotionLimits().pace(0.4).maxAccel(3500)
+```
+
+## MotionLimits
+
+`com.odysseypathing.path.MotionLimits`
+
+These are read when you call `follower.plan()`. Changing them doesn't change plans you already made.
+
+| Method | Default | What it does |
+|---|---|---|
+| `pace(share)` | 1 | Slow motion. 0.5 drives the same plan at half the speed. Use it for the first runs. |
+| `maxVelocity(mm/s)` | No limit | Top speed. The motors' own limit always counts too. |
+| `maxAccel(mm/s²)` | 5000 | How hard it may speed up. Lower it if the wheels slip at the start. |
+| `maxBrake(mm/s²)` | 4500 | How hard it may brake. Lower it if the robot slides at the end. |
+| `maxCentripetal(mm/s²)` | 5000 | How hard it may push sideways in curves. Lower it if it slides outward. |
+| `maxTurnRate(rad/s)` | No limit | How fast it may turn along a path. |
+| `maxPower(share)` | 0.92 | How much of the battery the plan uses. The rest is for corrections. |
+| `batterySag(share)` | 0.1 | Extra room for the voltage dropping while the motors push. |
+| `cornerCut(mm)` | 0 | How far the robot may leave the path to round off curves and corners. On a path with a [sharp corner](/concepts/paths#join-curves), this also makes it slow down there. |
+| `headingSlack(radians)` | 3° | How far the heading may be off so that turns start and stop smoothly. |
+
+## FollowerGains
+
+`com.odysseypathing.follower.FollowerGains`
+
+The gains turn an error into an acceleration, not a power. `kA` already covers how heavy your robot is, so the same gains fit different robots.
+
+### Worth knowing
+
+| Method | Default | What it does |
+|---|---|---|
+| `translation(kP, kD, kI)` | 140, 25, 80 | Pushes back toward the path. |
+| `heading(kP, kD, kI)` | 280, 26, 200 | Turns back to the right heading. |
+| `tolerance(mm, radians, mm/s)` | 12, 2°, 60 | How close and how slow the robot has to be for `isDone()`. |
+| `patience(behind, beside)` | 12, 20 | How many mm the robot can be off before the plan slows down for it. At twice `behind`, the plan stops and waits. |
+
+<Warning>
+  The order is **kP, kD, kI**, not kP, kI, kD.
+</Warning>
+
+### You probably won't need these
+
+| Method | Default | What it does |
+|---|---|---|
+| `velocityFilter(share)` | 0.85 | How much to trust each new speed reading. 1 doesn't filter at all. |
+| `prediction(sensorDelay, loopLead)` | 0.003, 0.5 | How far ahead to aim, in seconds and in loops. |
+| `friction(lead, fade)` | 0.02, 30 | How `kS` is used when the robot starts, stops or changes direction. |
+| `weightShift(ratio)` | 0.7 | How high the robot's center of mass is, divided by `lX`. Braking pushes the front wheels down, so they can do more. 0 turns it off. |
+
+## Which one to change
+
+| What you see | Try |
+|---|---|
+| The wheels slip at the start | Lower `maxAccel` |
+| It slides when it stops | Lower `maxBrake` |
+| It slides out of curves | Lower `maxCentripetal` |
+| It goes wide where two curves meet | [Join them smoothly](/concepts/paths#join-curves), or set `cornerCut` |
+| It shakes | Check `kS`, `kV` and `kA` first, then lower the first two `translation` or `heading` gains |
+| It's always a bit behind or ahead | Run [Auto Tune](/guides/auto-tune) again |
+| `isDone()` takes too long | Make `tolerance` bigger |

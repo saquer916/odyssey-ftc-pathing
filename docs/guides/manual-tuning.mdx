@@ -1,0 +1,64 @@
+---
+title: "Check and tune your robot by hand"
+sidebarTitle: "Manual tuning"
+description: "Check the odometry and motor directions one at a time, and measure kS, kV and kA yourself with the test OpModes that come with Odyssey."
+keywords: ["tuning", "kS", "kV", "kA", "PushTest", "DriveSignCheck", "feedforward"]
+---
+
+[Auto Tune](/guides/auto-tune) does all of this for you. Use this page when you want to check one thing yourself, or when Auto Tune gives you numbers you don't trust. Odyssey has a small OpMode for each step, in the [examples folder](https://github.com/saquer916/odyssey-ftc-pathing/tree/main/examples). Do them in order, because each one depends on the one before.
+
+The OpModes expect motors named `leftFront`, `rightFront`, `leftBack` and `rightBack`, and a Pinpoint named `localizer`.
+
+## 1. Check the odometry
+
+Run **Push Test Odometry** (`PushTest`) and push the robot by hand:
+
+- 1 m forward should add about 1000 to X.
+- Pushing it left should make Y go up.
+- Turning it left should make the heading go up.
+
+If the distance is wrong, set the right pods with `setEncoderResolution`. If the sign is wrong, flip that pod with `setEncoderDirections`.
+
+## 2. Check the motor directions
+
+Run **Drive Sign Check** with half a meter clear in front and to the left. The robot drives forward, left, and turns left, for half a second each. You want three lines that say `PASS`:
+
+```text
+FORWARD PASS | dx: 92.1 dy: 0.1 dh: 0.002
+STRAFE_LEFT PASS | dx: 0.0 dy: 63.6 dh: -0.002
+TURN_CCW PASS | dx: -0.2 dy: 0.5 dh: 0.443
+```
+
+<Warning>
+  Don't run a path until all three pass. With a wrong direction, every correction pushes the robot further off the path.
+</Warning>
+
+## 3. Measure kS and kV
+
+Run **static coeff op mode** (`StaticCoefficientOpMode`) with about 1.5 m clear in front. It drives at three powers and shows how fast the robot went:
+
+```text
+power: 0.1000 | velo: -0.1799
+power: 0.2000 | velo: 232.1629
+power: 0.3000 | velo: 468.4145
+```
+
+Skip the lines where the robot didn't move, like the first one here. Then use two others:
+
+1. Odyssey's constants are for a 12 V battery, so multiply each power by your battery voltage and divide by 12. At 12.9 V, 0.2 becomes 0.215 and 0.3 becomes 0.3225.
+2. `kV` is the change in power divided by the change in speed: (0.3225 - 0.215) / (468.4 - 232.2) = 0.000455.
+3. `kS` is what's left of the power: 0.3225 - 0.000455 × 468.4 = 0.109.
+
+The simulated robot in this example really has a `kV` of 0.000444 and a `kS` of 0.113, so this gets close.
+
+## 4. Measure kA
+
+Put your own `kV` into `kAOpMode` first, near the end of `loop()`. Then run **kA op mode** with at least 2 m clear in front. It drives at half power for 2 seconds, which was about 1.6 m on our robot, and shows `kA`.
+
+It finds how long the robot takes to get to 63% of its top speed at that power. `kA` is `kV` times that time.
+
+## 5. Try it
+
+Put the constants in [`FastPath`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/examples/FastPath.java) and run it with `PACE` at 0.4, then 0.7, then 1.
+
+If the robot doesn't follow well, check `kS`, `kV` and `kA` again before you change any gains. Those three matter most, and the default gains were tuned on light and heavy robots in the simulator. [Settings](/reference/settings) lists what you can change.

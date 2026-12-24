@@ -1,0 +1,102 @@
+---
+title: "Path, BezierCurve and geometry reference"
+sidebarTitle: "Paths and geometry"
+description: "Constructors and methods for building Odyssey paths: Path, BezierCurve, the four heading interpolators, Pose2d, Vector2d and Velocity2d."
+keywords: ["Path", "BezierCurve", "Pose2d", "Vector2d", "Velocity2d", "LinearInterpolator", "TangentInterpolator"]
+---
+
+These are the Odyssey classes you build paths with. All of them are plain Java without anything from the FTC SDK, so you can also use them in unit tests on a computer. [Paths and headings](/concepts/paths) explains how to use them.
+
+## Path
+
+`com.odysseypathing.path.Path`
+
+```java
+Path path = new Path(curve1, curve2, curve3); // one or more
+```
+
+| Method | Returns |
+|---|---|
+| `getTotalLength()` | The length in mm. |
+| `getPointOnPath(mm)` | The `Pose2d` that far along the path. |
+| `getDistanceOnPath(point)` | How far along the path the closest spot to a `Vector2d` is, in mm. |
+
+<Warning>
+  `getPointOnPath()` and `getDistanceOnPath()` search the curve on every call. They're fine in `init()`, but don't call them in your loop. The follower's `getDistance()` is much faster.
+</Warning>
+
+A path without any length throws an `IllegalArgumentException` when you plan it. To turn on the spot, use [`hold()`](/guides/first-auto#turn-on-the-spot).
+
+## BezierCurve
+
+`com.odysseypathing.path.BezierCurve`
+
+```java
+new BezierCurve(p0, p1, p2, p3, headingInterpolator)
+```
+
+`p0` and `p3` are the start and the end. `p1` and `p2` bend the curve. In these methods, `t` goes from 0 at the start to 1 at the end:
+
+| Method | Returns |
+|---|---|
+| `getPoint(t)` | The point on the curve, as a `Vector2d`. |
+| `getTangentAngle(t)` | The direction of travel, in radians. |
+| `getHeadingAtT(t)` | Where the robot faces, in radians. |
+| `getLength(t)` | The length from the start to `t`, in mm. `getLength(1)` is the whole curve. |
+
+`t` isn't distance. At `t` = 0.5, the robot is usually not exactly halfway.
+
+## Heading interpolators
+
+`com.odysseypathing.path.heading`
+
+| Class | The robot |
+|---|---|
+| `ConstantInterpolator(heading)` | Keeps one heading. |
+| `LinearInterpolator(start, end)` | Turns from `start` to `end`, the short way around. |
+| `TangentInterpolator()` | Faces the way it's driving. |
+| `FaceTargetInterpolator(target)` | Keeps facing a `Vector2d` on the field. |
+
+To make your own, implement `HeadingInterpolator`, which has one method: `double getHeading(double t, BezierCurve curve)`.
+
+## Pose2d
+
+`com.odysseypathing.geometry.Pose2d`
+
+A position and a heading. The heading is always kept between -π and π.
+
+```java
+Pose2d pose = new Pose2d(300, 1200, Math.PI / 2); // x, y, heading
+```
+
+| Method | Returns |
+|---|---|
+| `getX()`, `getY()`, `getHeading()` | The three numbers. |
+| `getPosition()` | Only the position, as a `Vector2d`. |
+| `toFieldFrame(point)` | Turns a point from the robot's view into a point on the field. |
+| `toRobotFrame(point)` | The other way around. |
+| `relativeTo(other)` | This pose, seen from another one. |
+
+## Vector2d
+
+`com.odysseypathing.geometry.Vector2d`
+
+A point or a direction. It never changes, so every method returns a new one.
+
+| Method | Returns |
+|---|---|
+| `getX()`, `getY()` | The two numbers. |
+| `add(other)`, `subtract(other)`, `scale(factor)` | The result as a new `Vector2d`. |
+| `rotateVector(radians)` | The vector turned counterclockwise. |
+| `normalize()` | The same direction with length 1. |
+| `getMagnitude()` | The length. |
+| `getAngleFromCur()` | The direction, in radians. |
+| `dotProduct(other)`, `crossProduct(other)` | The products, as a number. |
+
+The distance between two points is `a.subtract(b).getMagnitude()`.
+
+## Velocity2d
+
+`com.odysseypathing.geometry.Velocity2d`
+
+What `localizer.getVelocity()` returns: `getX()` and `getY()` in mm/s in field directions, and `getOmega()` in rad/s.

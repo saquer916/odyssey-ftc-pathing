@@ -1,0 +1,95 @@
+---
+title: "MecanumDrive, MecanumModel and localizers"
+sidebarTitle: "Robot classes"
+description: "The Odyssey classes that talk to your robot: MecanumDrive sends motor powers, PinpointLocalizer reads the odometry, MecanumModel holds the constants."
+keywords: ["MecanumDrive", "MecanumModel", "PinpointLocalizer", "Localizer", "odometry", "motor directions"]
+---
+
+These classes connect Odyssey to your robot. `MecanumDrive` controls the four motors, `PinpointLocalizer` reads the goBILDA Pinpoint, and `MecanumModel` holds the numbers that describe how your robot drives.
+
+## MecanumDrive
+
+`com.odysseypathing.ftc.MecanumDrive`
+
+```java
+MecanumDrive drive = new MecanumDrive(kS, kV, kA, lX, lY,
+        leftFront, rightFront, leftBack, rightBack, voltageSensor);
+```
+
+| Method | What it does |
+|---|---|
+| `setPowers(powers)` | Sends the four powers from `PathFollower.update()`. The order is left front, right front, left back, right back. |
+| `getVoltage()` | Reads the battery voltage. |
+| `drive(signal)` | For the [older follower](/reference/older-follower). Turns a `DriveSignal` into powers. |
+
+<Warning>
+  The constructor sets up the motors: `RUN_WITHOUT_ENCODER`, brakes on, left side reversed and right side forward. If your robot needs other directions, call `setDirection()` **after** it.
+</Warning>
+
+## MecanumModel
+
+`com.odysseypathing.control.MecanumModel`
+
+```java
+MecanumModel model = new MecanumModel(kS, kV, kA, lX, lY);
+```
+
+| Constant | What it is | Unit |
+|---|---|---|
+| `kS` | Power to get the robot moving | Power |
+| `kV` | Power for each mm/s of speed | Power per mm/s |
+| `kA` | Power for each mm/s² of acceleration | Power per mm/s² |
+| `lX` | From the middle of the robot to the wheels, front to back | mm |
+| `lY` | From the middle of the robot to the wheels, side to side | mm |
+
+The powers are for a 12 V battery. [Auto Tune](/guides/auto-tune) measures the first three, and you measure `lX` and `lY` with a ruler.
+
+Strafing and turning take extra power, and the model estimates how much. In the simulator, that worked as well as measuring it. If you want to use your own numbers, there's a longer constructor:
+
+```java
+new MecanumModel(kS, kV, kA, lX, lY, kSStrafe, kSTurn, kATurn)
+```
+
+`kSStrafe` and `kSTurn` are added to `kS` when the robot strafes or turns, and `kATurn` is power for each rad/s² of turning.
+
+## PinpointLocalizer
+
+`com.odysseypathing.ftc.PinpointLocalizer`
+
+```java
+GoBildaPinpointDriver pinpointDriver = hardwareMap.get(GoBildaPinpointDriver.class, "localizer");
+pinpointDriver.resetPosAndIMU();
+PinpointLocalizer localizer = new PinpointLocalizer(pinpointDriver);
+```
+
+| Method | What it does |
+|---|---|
+| `update()` | Reads the Pinpoint. Call it once at the start of every loop. |
+| `getPose()` | The last position and heading. |
+| `getVelocity()` | The last speed, in field directions. |
+| `setPose(pose)` | Tells the Pinpoint where the robot is. Wait about 20 ms and call `update()` before you use the new pose. |
+| `resetPosAndIMU()` | Makes this spot (0, 0) with heading 0. Keep the robot still. |
+
+Set up the pods on the driver itself, before you reset it. Auto Tune writes those lines for you.
+
+## Use another kind of odometry
+
+The follower works with anything that implements `Localizer`:
+
+```java
+public class MyLocalizer implements Localizer {
+    private Pose2d pose = new Pose2d(0, 0, 0);
+
+    @Override
+    public void update() {
+        // read your sensors here, and work out where the robot is
+    }
+
+    @Override
+    public Pose2d getPose() {
+        return pose; // mm and radians, +X forward and +Y left
+    }
+}
+```
+
+If your sensor also measures speed, override `getVelocity()` and return a `Velocity2d` in field directions. Without it, the follower compares the last two poses, which is noisier.

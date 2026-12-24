@@ -34,19 +34,39 @@
     "groups": [
       {
         "group": "Get started",
-        "pages": []
+        "pages": [
+          "index",
+          "quickstart",
+          "troubleshooting"
+        ]
       },
       {
         "group": "Guides",
-        "pages": []
+        "pages": [
+          "guides/first-auto",
+          "guides/path-editor",
+          "guides/auto-tune",
+          "guides/manual-tuning",
+          "guides/simulator"
+        ]
       },
       {
         "group": "Concepts",
-        "pages": []
+        "pages": [
+          "concepts/coordinates",
+          "concepts/paths",
+          "concepts/how-it-works"
+        ]
       },
       {
         "group": "Reference",
-        "pages": []
+        "pages": [
+          "reference/path-follower",
+          "reference/settings",
+          "reference/paths",
+          "reference/robot",
+          "reference/older-follower"
+        ]
       }
     ]
   }

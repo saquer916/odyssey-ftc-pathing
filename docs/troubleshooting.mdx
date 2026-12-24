@@ -1,0 +1,77 @@
+---
+title: "Fix common Odyssey problems"
+sidebarTitle: "Troubleshooting"
+description: "What to check when Odyssey doesn't build, the robot drives the wrong way, stops early, shakes, or says it's somewhere it isn't."
+keywords: ["troubleshooting", "help", "wrong direction", "Gradle sync", "stops short", "oscillation", "FAQ"]
+---
+
+Find what's going wrong below. Most Odyssey problems on a new robot come from a motor direction, the wrong odometry pods, or `kS`, `kV` and `kA` that belong to another robot, and [Auto Tune](/guides/auto-tune) fixes all three.
+
+## Setting up
+
+<AccordionGroup>
+  <Accordion title="Gradle can't find Odyssey">
+    Check that `maven { url = 'https://jitpack.io' }` is inside `repositories` in `build.dependencies.gradle`, and that the version is a real [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags) with the `v`, like `v0.3.0`. You also need to be online for the first sync, so don't do it while connected to the robot's Wi-Fi.
+  </Accordion>
+  <Accordion title="It can't find GoBildaPinpointDriver">
+    Odyssey uses the Pinpoint driver that comes with the FTC SDK. Update the SDK to 10.3 or newer.
+  </Accordion>
+  <Accordion title="Unable to find a hardware device">
+    A name in the code doesn't match the robot configuration. The examples use `leftFront`, `rightFront`, `leftBack`, `rightBack` and `localizer`. Change either side so they match.
+  </Accordion>
+</AccordionGroup>
+
+## The robot goes the wrong way
+
+<AccordionGroup>
+  <Accordion title="It speeds away from the path or spins">
+    Stop it. A motor direction or an odometry direction is wrong, so every correction makes it worse. Run [Drive Sign Check](/guides/manual-tuning#2-check-the-motor-directions) and don't run a path until all three lines say `PASS`.
+  </Accordion>
+  <Accordion title="Auto Tune worked, but the path goes wrong">
+    Check that you pasted all the parts. If Auto Tune gave you `setDirection` lines, they have to be below `new MecanumDrive(...)`, because that sets the directions too.
+  </Accordion>
+  <Accordion title="It drives the right shape in the wrong direction">
+    +Y is left and positive headings turn left. See [Coordinates](/concepts/coordinates).
+  </Accordion>
+  <Accordion title="It turns a lot more or less than it should">
+    Headings are in radians. Use `Math.toRadians(90)`, not `90`.
+  </Accordion>
+</AccordionGroup>
+
+## The distance is wrong
+
+<AccordionGroup>
+  <Accordion title="1 m shows as about 670 or 1500">
+    The code has the wrong kind of odometry pod. Change `PODS` in `AutoTune` and run it again, then paste the new code.
+  </Accordion>
+  <Accordion title="X and Y change when the robot only turns">
+    The pod offsets are wrong. Run Auto Tune again, and check that the `setOffsets` line is in your OpMode.
+  </Accordion>
+</AccordionGroup>
+
+## It doesn't follow well
+
+<AccordionGroup>
+  <Accordion title="It slips or slides">
+    Lower `maxAccel` if it slips at the start, `maxBrake` if it slides at the end, and `maxCentripetal` if it slides out of curves. They're all in [`MotionLimits`](/reference/settings#motionlimits).
+  </Accordion>
+  <Accordion title="It shakes">
+    Check that `kS`, `kV` and `kA` are from your robot. If they are, lower the first two gains in [`translation()`](/reference/settings#followergains), or in `heading()` if it's the turning that shakes.
+  </Accordion>
+  <Accordion title="It goes wide in the middle of a path">
+    Two curves probably meet at a corner, and Odyssey doesn't slow down for those by itself. See [Join curves](/concepts/paths#join-curves).
+  </Accordion>
+  <Accordion title="isDone() never turns true">
+    Something is keeping the robot from getting within 12 mm and 2° of the end. Give the path a time limit, like the [first auto](/guides/first-auto) does, or make the [`tolerance`](/reference/settings#followergains) bigger.
+  </Accordion>
+  <Accordion title="It stops short with the older Follower">
+    `minDriveSpeed` is too low for your braking. [The older follower's page](/reference/older-follower#use-it) has the rule.
+  </Accordion>
+  <Accordion title="It doesn't hold its position after a path">
+    Keep calling `follower.update()` and `drive.setPowers()`. A `sleep()` stops both of them, and the motors keep the last power they got.
+  </Accordion>
+</AccordionGroup>
+
+## Still stuck?
+
+[Open an issue](https://github.com/saquer916/odyssey-ftc-pathing/issues) and say what you expected and what the robot did. Add your OpMode and your Odyssey version. A video helps a lot.
