@@ -5,11 +5,6 @@ how fast to drive along it (respecting acceleration, braking and how sharp the c
 drives it with kS / kV / kA feedforward plus PID corrections, using a goBILDA Pinpoint for
 odometry. It comes with a simulator that runs your OpModes on a model of the robot.
 
-> **Heads up: this is still early.** It works well in the simulator, but it hasn't been proven on a
-> real robot or at a competition yet. If you need something solid today,
-> [Pedro Pathing](https://pedropathing.com) is more mature and does more. What's still missing is in the
-> [roadmap](#roadmap).
-
 ## Add it to your project
 
 Odyssey is on JitPack, so you don't have to download or copy anything. Open
@@ -237,18 +232,6 @@ runs the tests and simulates every OpMode in `examples/` on each push. Open the
 The flow is: make a branch for one change → open a pull request into `main` → review (the
 simulator runs on it) → merge. For your robot, use a released version like `v0.3.0`, since `main` can
 change any day.
-
-## Roadmap
-
-Known limits, roughly in order of importance:
-
-- **Real-robot testing.** Everything after the bug fixes has only been checked in the simulator,
-  and that includes `AutoTune`.
-- **`Follower`'s limits.** It knows how far the robot has driven, but not how far it *should* be by now, so reaching
-  the end relies on the minimum drive speed rule above, its tuned max velocity is 890 mm/s (about
-  35 in/s), and each loop re-solves for the robot's position several times. `PathFollower` fixes these.
-- **Features teams expect:** saving and opening paths in the editor, more
-  localizers, and drawing on a field dashboard.
 
 ## Contributing
 
