@@ -1,0 +1,188 @@
+---
+title: "Tip the hive twice in autonomous"
+sidebarTitle: "2 tip auto"
+description: "A complete Odyssey autonomous for BIOBUZZ that tips your hive twice without touching a flower, how to set it up, and how to make it fit your robot."
+keywords: ["BIOBUZZ", "autonomous", "2 tip", "two tip", "hive", "pollen", "shooter", "flywheel", "example"]
+---
+
+`TwoTipAuto` is a full BIOBUZZ autonomous you can copy. It shoots the preloads, picks up eight more pollen from the garden and the loading zone, and tips your hive twice without touching a flower. The whole robot turns to aim, so you don't need a turret. Do the [quickstart](/quickstart) first, because you need the numbers from Auto Tune.
+
+<Warning>
+  This auto works in our own field simulator, but it hasn't run on a real robot yet. Start slow and keep a finger on stop.
+</Warning>
+
+## The route
+
+This is the red side. Blue is the same route turned half way around.
+
+<RouteDemo />
+
+A hive tips at 8 pollen, or at 3 nectar and 3 pollen. It starts with 3 nectar in the cell that faces the audience, so the 4 preloads are enough for the first tip. Then the other cell is up, and that one needs all 8 pollen.
+
+## What your robot needs
+
+- An intake on the front, on a motor called `intake`.
+- A flywheel that shoots forward, on a motor called `flywheel`. It has to score from about 43 inches in front of the cell.
+- A servo called `stopper` that keeps the balls away from the flywheel until it's fast enough.
+- Room for 4 pollen.
+
+## Set it up
+
+<Steps>
+  <Step title="Copy the OpMode">
+    Copy [`TwoTipAuto.java`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/examples/autos/TwoTipAuto.java) into your TeamCode folder.
+  </Step>
+  <Step title="Paste in your numbers">
+    Put in `kS`, `kV`, `kA` and the other lines from [Auto Tune](/guides/auto-tune). The comments show where parts 2 and 3 go. Then change `lX` and `lY` to what you measured with a ruler.
+  </Step>
+  <Step title="Fix the spots for your robot's size">
+    The spots are for the middle of the robot. Ours is about 17 inches long and 13 inches wide, and its intake reaches 10 inches in front of the middle.
+
+    If yours is different, change `START`, `GARDEN` and the three `WALL` spots. The field walls are 70.7 inches from the middle of the field. So if your intake reaches 8 inches in front of the middle, use -62.7 where the `WALL` spots say -60.8.
+  </Step>
+  <Step title="Tune the shooter">
+    Put the robot at `SHOOT_1`, facing the hive, and change `SHOOT_RPM` until it scores every time. `SHOOT_2` is just as far away, so you only have to do this once. The 3200 in the code is for our simulated robot.
+  </Step>
+  <Step title="Pick your side">
+    Set `BLUE` to `true` if you're blue. You don't have to change any of the spots.
+  </Step>
+  <Step title="Run it slowly, then faster">
+    Preload 4 pollen and start with the back of the robot against the audience wall. Run it with `PACE` at 0.4, then 0.7, then 1. The second tip is only reliable at 1. In the simulator it comes after about 22 seconds.
+  </Step>
+</Steps>
+
+<Note>
+  The pollen in your loading zone are your partner's preloads. If your partner wants to keep them, they have to shoot them into your hive, or you won't get the second tip.
+</Note>
+
+## How it works
+
+The middle of the OpMode reads like a list of things to do:
+
+```java
+spinUp();
+driveTo(SHOOT_1);
+shoot();
+
+driveTo(GARDEN);
+grab(GARDEN_WALL);
+driveTo(SHOOT_2, at(-40, -62, 0), at(-44, 10, 0));
+shoot();
+```
+
+### Drive to a spot
+
+`driveTo()` makes a path from where the robot is right now to the next spot, plans it and drives it. Because it starts from the real position, a small miss doesn't carry over into the next path.
+
+Without anything else it drives straight. If you add two more points, the path bends toward them. That's how the robot gets around the flower and the hive on its way to `SHOOT_2`.
+
+It gives up one second after it should have been there, so the auto keeps going if something is in the way.
+
+### Pick up pollen
+
+`grab()` turns the intake on, drives to the wall, and then goes back and forth for 1.6 seconds. If you only push against the balls, they get stuck between the robot and the wall.
+
+The pollen in the loading zone are in a row, so the robot grabs at both ends of it.
+
+### Shoot
+
+`shoot()` opens the stopper only while the flywheel is at full speed. Every ball slows the flywheel down, so if it stays fast for 0.6 seconds, the robot is empty and the auto moves on. You don't need a sensor for it.
+
+## Make it your own
+
+Spots are in inches and degrees. (0, 0) is the middle of the field, and +Y points away from the audience:
+
+```java
+private static final Pose2d SHOOT_1 = at(-43, -46, 45);
+```
+
+To add a stop, make a new spot and call `driveTo()` with it. Write it for red, because `at()` turns it around for blue.
+
+| Setting | What it does |
+|---|---|
+| `PACE` | How fast it drives. 1 is as fast as the motors allow. |
+| `SHOOT_RPM` | Flywheel speed. |
+| `RPM_TOLERANCE` | How close to that speed the flywheel has to be before it shoots. |
+| `TICKS_PER_REV` | 28 for a goBILDA motor without a gearbox. Change it if yours has one. |
+| `FEED_POWER` | Intake power while shooting. |
+| `EMPTY_SECONDS` | How long to wait for another ball before moving on. |
+| `GRAB_SECONDS` | How long to go back and forth at the wall. |
+| `STOPPER_CLOSED`, `STOPPER_OPEN` | Servo positions. |
+
+## If something goes wrong
+
+<AccordionGroup>
+  <Accordion title="It only tips once">
+    The second tip needs all 8 pollen, so one that's left behind is enough to miss it. Watch the loading zone first, because that's where it usually happened in the simulator. Try a longer `GRAB_SECONDS`, or move `LOADING_WALL_1` and `LOADING_WALL_2` a little.
+  </Accordion>
+  <Accordion title="It runs out of time">
+    Check that `PACE` is 1.
+  </Accordion>
+  <Accordion title="It never shoots">
+    The flywheel isn't getting to `SHOOT_RPM`. Check `TICKS_PER_REV` and that the flywheel spins the right way. If it doesn't, reverse it with `flywheel.setDirection(DcMotorEx.Direction.REVERSE)`.
+  </Accordion>
+  <Accordion title="It drives into the wall or stops before it">
+    The `WALL` spots don't fit your robot's size. Measure from the middle of the robot to the front of the intake, and subtract that from 70.7 to get the new number.
+  </Accordion>
+  <Accordion title="It doesn't work in the Odyssey simulator">
+    The [simulator](/guides/simulator) only has the drivetrain, so it can't find the intake, the flywheel or the stopper. Take those lines out to test the driving.
+  </Accordion>
+</AccordionGroup>
+
+For problems with the driving itself, see [Troubleshooting](/troubleshooting).
+
+export const RouteDemo = () => {
+  const [step, setStep] = useState(0);
+  const steps = [
+    { name: "Start", pose: [-40.2, -63.5, 90], line: "", code: "localizer.setPose(START);", text: "The back of the robot is against the audience wall, with 4 pollen loaded." },
+    { name: "Shoot the preloads", pose: [-43, -46, 45], line: "M-40.2 -63.5 L-43 -46", code: "driveTo(SHOOT_1); shoot();", text: "4 pollen go in with the 3 nectar that are already there. That makes the first tip." },
+    { name: "Clear the garden", pose: [-60.8, -64.4, 180], line: "M-43 -46 L-49 -64.4 L-60.8 -64.4", code: "driveTo(GARDEN); grab(GARDEN_WALL);", text: "The robot drives along the audience wall and picks up 4 pollen." },
+    { name: "Shoot from the other side", pose: [-43, 46, -45], line: "M-60.8 -64.4 C-40 -62 -44 10 -43 46", code: "driveTo(SHOOT_2, ...); shoot();", text: "The other cell is up now. The path bends out from the wall first, then goes past the flower and the hive." },
+    { name: "Clear the loading zone", pose: [-60.8, 35.5, 180], line: "M-43 46 L-52 27.5 L-60.8 27.5 L-52 35.5 L-60.8 35.5", code: "grab(LOADING_WALL_1); grab(LOADING_WALL_2);", text: "4 more pollen are in a row along the wall, so the robot grabs at both ends." },
+    { name: "Shoot again", pose: [-43, 46, -45], line: "M-60.8 35.5 L-43 46", code: "driveTo(SHOOT_2); shoot();", text: "That makes 8 pollen in this cell, and the second tip." },
+    { name: "Park", pose: [-60.8, 35.5, 180], line: "M-43 46 L-60.8 35.5", code: "driveTo(LOADING_WALL_2);", text: "The robot goes back to the loading zone and stays there until the auto is over." },
+  ];
+  const now = steps[step];
+  const nearUp = step < 2 || step === 6;
+  const button = (off) => ({ padding: "6px 14px", borderRadius: 8, border: "1px solid rgba(127,127,127,.4)", opacity: off ? 0.4 : 1, cursor: off ? "default" : "pointer", fontSize: 14 });
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 20, alignItems: "center" }}>
+      <svg viewBox="-73 -73 76 151" style={{ width: "100%", maxWidth: 230, display: "block", margin: "0 auto" }} role="img" aria-label="Map of the red half of the field with the route of the robot">
+        <g transform="scale(1 -1)">
+          {[-47, -23.5, 0].map((x) => <line key={x} x1={x} x2={x} y1={-70.7} y2={70.7} stroke="currentColor" strokeOpacity={0.12} strokeWidth={0.4} />)}
+          {[-47, -23.5, 0, 23.5, 47].map((y) => <line key={y} x1={-70.7} x2={3} y1={y} y2={y} stroke="currentColor" strokeOpacity={0.12} strokeWidth={0.4} />)}
+          <path d="M3 -70.7 L-70.7 -70.7 L-70.7 70.7 L3 70.7" fill="none" stroke="currentColor" strokeOpacity={0.5} strokeWidth={0.8} />
+          <rect x={-70.7} y={23.9} width={11.6} height={22.7} fill="#ef4444" fillOpacity={0.12} stroke="#ef4444" strokeWidth={0.5} />
+          <rect x={-70.7} y={-70.7} width={23.3} height={2.6} fill="#ef4444" fillOpacity={0.12} stroke="#ef4444" strokeWidth={0.5} />
+          <rect x={-23.1} y={-21.4} width={20.8} height={12} fill="#ef4444" fillOpacity={nearUp ? 0.7 : 0.08} stroke="#ef4444" strokeWidth={0.6} />
+          <rect x={-23.1} y={9.4} width={20.8} height={12} fill="#ef4444" fillOpacity={nearUp ? 0.08 : 0.7} stroke="#ef4444" strokeWidth={0.6} />
+          <circle cx={-68} cy={-23.4} r={2.4} fill="#facc15" stroke="#16a34a" strokeWidth={1.2} />
+          <circle cx={-23.4} cy={68} r={2.4} fill="#facc15" stroke="#16a34a" strokeWidth={1.2} />
+          {step < 2 && [-60.6, -63.5, -66.4, -69.2].map((x) => <circle key={x} cx={x} cy={-69.2} r={1.4} fill="#facc15" />)}
+          {step < 4 && [27, 30, 33, 36].map((y) => <circle key={y} cx={-69.2} cy={y} r={1.4} fill="#facc15" />)}
+          {steps.slice(1, step).map((s) => <path key={s.name} d={s.line} fill="none" stroke="#f59e0b" strokeOpacity={0.3} strokeWidth={1} />)}
+          {step > 0 && <path d={now.line} fill="none" stroke="#f59e0b" strokeWidth={1.6} strokeLinejoin="round" />}
+          <g transform={`translate(${now.pose[0]} ${now.pose[1]}) rotate(${now.pose[2]})`}>
+            <rect x={-7.3} y={-6.6} width={17.2} height={13.2} rx={1.5} fill="#0891b2" fillOpacity={0.35} stroke="#0891b2" strokeWidth={0.8} />
+            <path d="M3 -3 L7 0 L3 3" fill="none" stroke="#0891b2" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </g>
+        <text x={-12.7} y={1.6} textAnchor="middle" fontSize={4.6} fill="currentColor">Hive</text>
+        <text x={-69.5} y={-18} fontSize={4.6} fill="currentColor">Loading zone</text>
+        <text x={-69.5} y={54.5} fontSize={4.6} fill="currentColor">Garden</text>
+        <text x={-34} y={76.5} textAnchor="middle" fontSize={4.6} fill="currentColor" fillOpacity={0.7}>Audience</text>
+      </svg>
+      <div style={{ display: "grid", gap: 10, fontSize: 14, minWidth: 0 }} aria-live="polite">
+        <div style={{ opacity: 0.7 }}>Step {step + 1} of {steps.length}</div>
+        <div style={{ fontSize: 18, fontWeight: 600 }}>{now.name}</div>
+        <div style={{ minHeight: 64 }}>{now.text}</div>
+        <code style={{ fontSize: 12.5, overflowWrap: "anywhere", minHeight: 38 }}>{now.code}</code>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)} style={button(step === 0)}>Back</button>
+          <button type="button" disabled={step === steps.length - 1} onClick={() => setStep(step + 1)} style={button(step === steps.length - 1)}>Next</button>
+        </div>
+        <div style={{ opacity: 0.7, fontSize: 13 }}>The filled red box is the cell that is up. Yellow dots are pollen.</div>
+      </div>
+    </div>
+  );
+};
