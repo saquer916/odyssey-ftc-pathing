@@ -72,6 +72,7 @@ this page is about.
 | [`odyssey-core/`](odyssey-core) | The math: geometry, Bézier paths, planning, the followers, PID. Plain Java with no FTC dependencies, so it's unit-tested on a computer. |
 | [`odyssey-ftc/`](odyssey-ftc) | The robot side: `MecanumDrive` (turns the follower's output into motor powers) and `PinpointLocalizer`. This is the one you add to your project, and it brings `odyssey-core` with it. |
 | [`examples/`](examples) | OpModes to test, tune and drive your first path with. Copy the ones you want into your own TeamCode. |
+| [`examples/autos/`](examples/autos) | Full autos to copy. These need an intake and a shooter, so the simulator can't run them. |
 | [`odyssey-sim/`](odyssey-sim) | The simulator: give it an OpMode `.java` file and it runs it on a modeled robot, then reports where the robot went compared to the path. |
 | [`odyssey-gui/`](odyssey-gui) | The [path editor](#path-editor): drag a curve over a picture of the field and copy the code for it. |
 
