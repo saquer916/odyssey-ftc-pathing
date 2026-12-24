@@ -58,8 +58,11 @@ Find what's going wrong below. Most Odyssey problems on a new robot come from a 
   <Accordion title="It shakes">
     Check that `kS`, `kV` and `kA` are from your robot. If they are, lower the first two gains in [`translation()`](/reference/settings#followergains), or in `heading()` if it's the turning that shakes.
   </Accordion>
+  <Accordion title="It almost stops in the middle of a path">
+    Two curves probably meet at a corner, and `PathFollower` slows down for those. See [Join curves](/concepts/paths#join-curves).
+  </Accordion>
   <Accordion title="It goes wide in the middle of a path">
-    Two curves probably meet at a corner, and Odyssey doesn't slow down for those by itself. See [Join curves](/concepts/paths#join-curves).
+    If two curves meet at a corner there, check your version: 0.3.0 and older don't slow down for corners. See [Join curves](/concepts/paths#join-curves). If it slides out of a curve, lower `maxCentripetal`.
   </Accordion>
   <Accordion title="isDone() never turns true">
     Something is keeping the robot from getting within 12 mm and 2° of the end. Give the path a time limit, like the [first auto](/guides/first-auto) does, or make the [`tolerance`](/reference/settings#followergains) bigger.

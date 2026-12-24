@@ -45,14 +45,13 @@ For that to work, two things have to match where curves meet:
 
 If the second one isn't true, the path has a corner. The [path editor](/guides/path-editor) keeps the points in line for you.
 
-<Warning>
-  Odyssey doesn't slow down for a corner by itself, so the robot goes wide. In the simulator, a 90° corner at full speed took it 228 mm off the path, and a 45° corner 99 mm.
-</Warning>
+`PathFollower` slows down for corners, and the sharper they are, the more. With the default settings, the robot takes a 90° corner at about 100 mm/s, which is almost a stop. Below about 5° it doesn't slow down at all. In the simulator, it stayed within 5 mm of the path at every angle.
 
-If you need a corner, you have two choices:
+<Note>
+  Version 0.3.0 and older don't slow down for corners, so the robot goes wide there. In the simulator, a 90° corner at full speed took it 219 mm off the path.
+</Note>
 
-- **Round it off.** Set [`cornerCut`](/reference/settings#motionlimits) to how far the robot may leave the path. With `cornerCut(50)`, the same 90° corner was only 37 mm off, because the robot slows down for it.
-- **Stop there.** Make two paths and drive them one after the other.
+Slowing down takes time. If the robot doesn't have to follow the corner exactly, set [`cornerCut`](/reference/settings#motionlimits) to how far it may leave the path, and it rounds the corner off instead. With `cornerCut(50)`, it took the same 90° corner at about 530 mm/s and was 39 mm off.
 
 ## Choose where the robot faces
 
