@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // The points being edited, in mm: start, control, control, end, control, control, end, ... Where two curves meet, the
-// controls on both sides stay in one line, otherwise the robot has to stop there.
+// controls on both sides stay in one line, otherwise the robot has to slow down for a corner.
 public class PathPoints {
 
     private final double size; // of the field

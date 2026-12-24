@@ -28,6 +28,14 @@ public class MotionProfileTest {
         return top;
     }
 
+    private static double cornerSpeed(MotionProfile p, double mm) {
+        return p.getSpeed(p.getTimeAt(mm));
+    }
+
+    private static double cornerSpeed(double degrees, MotionLimits limits) {
+        return cornerSpeed(plan(PathTableTest.corner(600, 600, degrees), limits, 12.5), 600);
+    }
+
     @Test public void startsAndEndsAtRest() {
         MotionProfile p = plan(PathTableTest.samplePath(), new MotionLimits(), 12.5);
         assertEquals(0, p.getSpeed(0), 1e-9);
@@ -133,5 +141,88 @@ public class MotionProfileTest {
         MotionProfile p = plan(line(8, 0), new MotionLimits(), 12.5);
         assertTrue(p.getDuration() > 0.02 && p.getDuration() < 0.5);
         assertEquals(8, p.getDistance(p.getDuration()), 1e-9);
+    }
+
+    @Test public void almostStopsAtASharpCorner() {
+        for (double first : new double[] {600, 603.3}) {
+            MotionProfile p = plan(PathTableTest.corner(first, 600, 90), new MotionLimits(), 12.5);
+            assertEquals(100, cornerSpeed(p, first), 15);
+            assertTrue("fast up to the corner", topSpeed(p) > 1000);
+        }
+        assertEquals(185, cornerSpeed(45, new MotionLimits()), 25);
+        assertEquals("right turns too", cornerSpeed(90, new MotionLimits()), cornerSpeed(-90, new MotionLimits()), 1e-6);
+    }
+
+    @Test public void smallAnglesSlowDownLess() {
+        double before = 0;
+        for (double degrees : new double[] {180, 90, 45, 20, 10}) {
+            double speed = cornerSpeed(degrees, new MotionLimits());
+            assertTrue(degrees + " degrees at " + speed, speed > before + 10);
+            before = speed;
+        }
+        double straight = cornerSpeed(0, new MotionLimits());
+        assertTrue(before < straight - 300);
+        assertEquals(straight, cornerSpeed(2, new MotionLimits()), 1);
+    }
+
+    @Test public void smoothJoinDoesNotChangeThePlan() {
+        Path split = new Path(PathTableTest.line(new Vector2d(0, 0), new Vector2d(700, 0)),
+                PathTableTest.line(new Vector2d(700, 0), new Vector2d(1500, 0)));
+        assertSamePlan(plan(line(1500, 0), new MotionLimits(), 12.5), plan(split, new MotionLimits(), 12.5));
+
+        // the same curve in one piece and cut in half
+        Path whole = new Path(new BezierCurve(new Vector2d(0, 0), new Vector2d(400, 0),
+                new Vector2d(800, 400), new Vector2d(800, 800), new ConstantInterpolator(0)));
+        Path halves = new Path(new BezierCurve(new Vector2d(0, 0), new Vector2d(200, 0),
+                new Vector2d(400, 100), new Vector2d(550, 250), new ConstantInterpolator(0)),
+                new BezierCurve(new Vector2d(550, 250), new Vector2d(700, 400),
+                        new Vector2d(800, 600), new Vector2d(800, 800), new ConstantInterpolator(0)));
+        assertSamePlan(plan(whole, new MotionLimits(), 12.5), plan(halves, new MotionLimits(), 12.5));
+    }
+
+    private static void assertSamePlan(MotionProfile expected, MotionProfile actual) {
+        assertEquals(expected.getDuration(), actual.getDuration(), 1e-4);
+        for (double t = 0; t < expected.getDuration(); t += 0.01) assertEquals(expected.getSpeed(t), actual.getSpeed(t), 1);
+    }
+
+    @Test public void neverGetsStuckAtACorner() {
+        Vector2d[] zigzag = {new Vector2d(0, 0), new Vector2d(400, 0), new Vector2d(400, 303), new Vector2d(100, 0),
+                new Vector2d(103, 0), new Vector2d(103, 500), new Vector2d(103, 200)};
+        BezierCurve[] lines = new BezierCurve[zigzag.length - 1];
+        for (int i = 0; i < lines.length; i++) lines[i] = PathTableTest.line(zigzag[i], zigzag[i + 1]);
+        MotionProfile p = plan(new Path(lines), new MotionLimits(), 12.5);
+        for (double s = 5; s < p.getTable().getLength() - 5; s += 1) {
+            assertTrue("stuck at " + s, cornerSpeed(p, s) > 50);
+        }
+        assertTrue(p.getDuration() < 5);
+    }
+
+    @Test public void cornerCutRoundsTheCornerInstead() {
+        Path path = PathTableTest.corner(600, 600, 90);
+        MotionProfile sharp = plan(path, new MotionLimits(), 12.5);
+        MotionProfile rounded = plan(path, new MotionLimits().cornerCut(20), 12.5);
+        assertTrue(rounded.getDuration() < sharp.getDuration() - 0.05);
+        assertTrue(cornerSpeed(rounded, rounded.getTable().getLength() / 2) > 300);
+        // 1 mm is too little to round it
+        assertEquals(sharp.getDuration(), plan(path, new MotionLimits().cornerCut(1), 12.5).getDuration(), 1e-9);
+    }
+
+    @Test public void cornersAreSlowerWithLessGripOrPower() {
+        double normal = cornerSpeed(90, new MotionLimits());
+        assertTrue(cornerSpeed(90, new MotionLimits().maxCentripetal(1200)) < 0.6 * normal);
+        assertTrue(cornerSpeed(90, new MotionLimits().maxPower(0.5)) < 0.8 * normal);
+        // the motors still limit it when nothing else does
+        assertTrue(cornerSpeed(90, new MotionLimits().maxCentripetal(1e6)) < 1.1 * normal);
+    }
+
+    @Test public void slowsDownForACornerFromAMovingStart() {
+        MotionProfile p = new MotionProfile(PathTableTest.corner(600, 600, 90), MecanumModelTest.MODEL, new MotionLimits(), 12.5, 800);
+        assertEquals(800, p.getSpeed(0), 1e-6);
+        assertEquals(100, cornerSpeed(p, 600), 15);
+        // 20 mm is too short to slow down from 800
+        MotionProfile close = new MotionProfile(PathTableTest.corner(20, 600, 90), MecanumModelTest.MODEL, new MotionLimits(), 12.5, 800);
+        assertTrue(close.getSpeed(0) < Math.sqrt(110 * 110 + 2 * 4500 * 20));
+        assertTrue(close.getSpeed(0) > 300);
+        assertEquals(100, cornerSpeed(close, 20), 15);
     }
 }

@@ -54,7 +54,7 @@ if (follower.isDone()) { /* follow the next path */ }
 | Setting | Default | What it does |
 |---|---|---|
 | `MotionLimits.maxAccel` / `maxBrake` / `maxCentripetal` | 5000 / 4500 / 5000 mm/s² | How hard the wheels may push on the floor. The motors' own limits come from `MecanumModel`. |
-| `MotionLimits.cornerCut` | 0 mm | How far the robot may leave the path to round off corners. More is faster. |
+| `MotionLimits.cornerCut` | 0 mm | How far the robot may leave the path to round off corners. More is faster. At 0 it slows down for them instead, almost to a stop at 90°. |
 | `MotionLimits.headingSlack` | 3° | How far the heading may be off so that turns start and stop smoothly. |
 | `FollowerGains.translation` / `heading` | | Correction strength. They turn an error into an acceleration, so they don't depend on the robot's weight. |
 

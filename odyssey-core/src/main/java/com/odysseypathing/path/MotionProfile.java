@@ -12,6 +12,7 @@ public class MotionProfile {
     private final MecanumModel model;
     private final MotionLimits limits;
     private final double power; // max per wheel, fraction of 12 V
+    private final double cornerAccel; // what grip and motors allow, mm/s^2
     private final double[] speed;
     private final double[] time;
 
@@ -28,6 +29,7 @@ public class MotionProfile {
     private final List<Runnable> actions = new ArrayList<>();
 
     private static final double TABLE_SPACING = 5; // mm
+    private static final double CORNER_MISS = 2;   // how far off the path a corner may take the robot, mm
 
     public MotionProfile(Path path, MecanumModel model, MotionLimits limits, double batteryVolts) {
         this(path, model, limits, batteryVolts, 0);
@@ -43,6 +45,8 @@ public class MotionProfile {
         this.model = model;
         this.limits = limits;
         this.power = limits.maxPower * batteryVolts / 12.0;
+        double motorAccel = (power / (1 + limits.batterySag) - model.kS) / model.kA;
+        this.cornerAccel = Math.max(0, Math.min(limits.maxCentripetal, motorAccel));
         int last = table.last;
         speed = new double[last + 1];
         time = new double[last + 1];
@@ -114,6 +118,9 @@ public class MotionProfile {
         double cap = Math.min(limits.maxVelocity, 1.2 / model.kV);
         double curvature = Math.abs(table.curvature[i]);
         if (curvature > 1e-9) cap = Math.min(cap, Math.sqrt(limits.maxCentripetal / curvature));
+        // at a corner the velocity jumps by speed * change, the robot has to manage that within CORNER_MISS
+        double change = 2 * Math.sin(Math.max(table.turn[i], i > 0 ? table.turn[i - 1] : 0) / 2);
+        if (change > 1e-9) cap = Math.min(cap, Math.sqrt(2 * cornerAccel * CORNER_MISS) / change);
         double rate = Math.abs(table.headingRate[i]);
         if (rate > 1e-9) cap = Math.min(cap, limits.maxTurnRate / rate);
         // fastest speed the wheels can hold here
