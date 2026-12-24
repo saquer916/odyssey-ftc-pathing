@@ -42,7 +42,7 @@ If you've never made a pull request, this is the whole process.
    A maintainer reads the change and may ask questions or for changes. That's normal and not a rejection: push more commits to the
    same branch and the pull request updates.
 8. **Merge.** Once it's approved, a maintainer merges it into `main`. It reaches robots with the next
-   release, like `v0.3.0`.
+   release, like `v0.4.0`.
 
 ### Branches
 

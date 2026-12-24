@@ -17,11 +17,11 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.3.0'
+    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.4.0'
 }
 ```
 
-Then sync Gradle. When there's a new version, swap `v0.3.0` for the newest
+Then sync Gradle. When there's a new version, swap `v0.4.0` for the newest
 [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags).
 
 You need FTC SDK 10.3 or newer, because Odyssey uses the Pinpoint driver that comes with it.
@@ -232,7 +232,7 @@ runs the tests and simulates every OpMode in `examples/` on each push. Open the
 | `fix/…`, `docs/…`, `ci/…`, `tune/…`, `sample/…` | One change each, deleted after it's merged. |
 
 The flow is: make a branch for one change → open a pull request into `main` → review (the
-simulator runs on it) → merge. For your robot, use a released version like `v0.3.0`, since `main` can
+simulator runs on it) → merge. For your robot, use a released version like `v0.4.0`, since `main` can
 change any day.
 
 ## Contributing
