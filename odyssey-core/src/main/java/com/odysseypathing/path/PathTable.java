@@ -15,6 +15,7 @@ public class PathTable {
     final double[] x, y;
     final double[] tx, ty;       // unit tangent
     final double[] curvature;    // 1/mm, + turns left
+    final double[] turn;         // change in direction up to the next sample, big at a corner, rad
     final double[] heading;      // not wrapped
     final double[] headingRate;  // rad per mm
     final double[] headingBend;  // rad per mm^2
@@ -32,6 +33,7 @@ public class PathTable {
         tx = new double[n];
         ty = new double[n];
         curvature = new double[n];
+        turn = new double[n];
         heading = new double[n];
         headingRate = new double[n];
         headingBend = new double[n];
@@ -61,6 +63,11 @@ public class PathTable {
             length = drawnLength;
         }
         step = length / last;
+        for (int j = 0; j < last; j++) {
+            double cross = tx[j] * ty[j + 1] - ty[j] * tx[j + 1];
+            double dot = tx[j] * tx[j + 1] + ty[j] * ty[j + 1];
+            turn[j] = Math.abs(Math.atan2(cross, dot));
+        }
         differentiate(heading, headingRate);
         differentiate(headingRate, headingBend);
     }
@@ -231,6 +238,11 @@ public class PathTable {
 
     public double getCurvature(double distance) {
         return at(curvature, distance);
+    }
+
+    // how much the direction changes between the two samples around this distance, rad
+    public double getTurn(double distance) {
+        return turn[Math.max(0, Math.min(last - 1, (int) (distance / step)))];
     }
 
     // not wrapped to +-pi

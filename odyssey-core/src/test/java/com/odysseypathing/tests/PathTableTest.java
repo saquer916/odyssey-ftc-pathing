@@ -23,6 +23,24 @@ public class PathTableTest {
                         new Vector2d(1000, 667), new Vector2d(1000, 800), new ConstantInterpolator(Math.PI / 2)));
     }
 
+    static BezierCurve line(Vector2d from, Vector2d to) {
+        Vector2d third = to.subtract(from).scale(1.0 / 3);
+        return new BezierCurve(from, from.add(third), to.subtract(third), to, new ConstantInterpolator(0));
+    }
+
+    // straight ahead, then straight on at an angle
+    static Path corner(double first, double second, double degrees) {
+        Vector2d middle = new Vector2d(first, 0);
+        Vector2d end = middle.add(new Vector2d(second, 0).rotateVector(Math.toRadians(degrees)));
+        return new Path(line(new Vector2d(0, 0), middle), line(middle, end));
+    }
+
+    private static double biggestTurn(PathTable table, double from, double to) {
+        double biggest = 0;
+        for (double s = from; s < to; s += 1) biggest = Math.max(biggest, table.getTurn(s));
+        return Math.toDegrees(biggest);
+    }
+
     private static double distanceTo(Path path, Vector2d point) {
         return path.getPointOnPath(path.getDistanceOnPath(point)).getPosition().subtract(point).getMagnitude();
     }
@@ -73,6 +91,28 @@ public class PathTableTest {
         }
         assertEquals(0, table.getPoint(0).getMagnitude(), 1e-9);
         assertEquals(0, table.getPoint(table.getLength()).subtract(new Vector2d(1000, 800)).getMagnitude(), 1e-6);
+    }
+
+    @Test public void findsCornersBetweenCurves() {
+        for (double degrees : new double[] {90, -90, 45, 5, 180}) {
+            // 603.3 mm puts the corner between two samples
+            for (double first : new double[] {600, 603.3}) {
+                PathTable table = new PathTable(corner(first, 500, degrees), 5, 0, 0);
+                assertEquals(Math.abs(degrees), biggestTurn(table, first - 6, first + 6), 1e-6);
+                assertEquals("before the corner", 0, biggestTurn(table, 0, first - 6), 1e-6);
+                assertEquals("after the corner", 0, biggestTurn(table, first + 6, table.getLength()), 1e-6);
+            }
+        }
+    }
+
+    @Test public void smoothJoinsAndRoundedCornersHaveNoBigTurn() {
+        PathTable smooth = new PathTable(samplePath(), 5, 0, 0);
+        assertTrue(biggestTurn(smooth, 0, smooth.getLength()) < 2);
+        PathTable rounded = new PathTable(corner(600, 600, 90), 5, 20, 0);
+        assertTrue(biggestTurn(rounded, 0, rounded.getLength()) < 20);
+        // too little to round anything, so the corner is still there
+        PathTable sharp = new PathTable(corner(600, 600, 90), 5, 1, 0);
+        assertEquals(90, biggestTurn(sharp, 0, sharp.getLength()), 1e-6);
     }
 
     @Test public void turnsTheShortWayAcrossTheWrap() {

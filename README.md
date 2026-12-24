@@ -193,8 +193,9 @@ Instead of guessing control points, you can drag them on a picture of the field:
 
 Green is where the robot starts, red is where it ends, and the blue points bend the path. **Add curve** makes the
 path longer, and the orange points are where two curves meet. The editor keeps those smooth, so the robot doesn't
-have to stop there. The numbers are how far the robot has driven by then, and pointing at the path shows it for
-any spot, which is handy for `plan.at()`.
+have to slow down there. If you write a path by hand and two curves meet at an angle, `PathFollower` slows down for
+the corner, almost to a stop at 90°. The numbers are how far the robot has driven by then, and pointing at the path
+shows it for any spot, which is handy for `plan.at()`.
 
 Pick which way your robot faces at the start, press **Copy code**, and paste it over the `path = new Path(...)` in
 [`FastPath`](examples/FastPath.java) or [`SamplePath`](examples/SamplePath.java). The robot keeps facing the

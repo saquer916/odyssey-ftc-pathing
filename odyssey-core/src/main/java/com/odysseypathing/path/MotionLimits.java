@@ -49,7 +49,7 @@ public class MotionLimits {
         return this;
     }
 
-    // how far the robot may leave the path to round off corners, 0 drives it as drawn
+    // how far the robot may leave the path to round off corners, 0 drives it as drawn and slows down for them
     public MotionLimits cornerCut(double mm) {
         cornerCut = mm;
         return this;

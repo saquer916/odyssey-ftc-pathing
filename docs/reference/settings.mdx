@@ -29,7 +29,7 @@ These are read when you call `follower.plan()`. Changing them doesn't change pla
 | `maxTurnRate(rad/s)` | No limit | How fast it may turn along a path. |
 | `maxPower(share)` | 0.92 | How much of the battery the plan uses. The rest is for corrections. |
 | `batterySag(share)` | 0.1 | Extra room for the voltage dropping while the motors push. |
-| `cornerCut(mm)` | 0 | How far the robot may leave the path to round off curves and corners. On a path with a [sharp corner](/concepts/paths#join-curves), this also makes it slow down there. |
+| `cornerCut(mm)` | 0 | How far the robot may leave the path to round off curves and corners. At 0 it drives the path as drawn and slows down for [corners](/concepts/paths#join-curves), almost to a stop at 90°. |
 | `headingSlack(radians)` | 3° | How far the heading may be off so that turns start and stop smoothly. |
 
 ## FollowerGains
@@ -67,7 +67,7 @@ The gains turn an error into an acceleration, not a power. `kA` already covers h
 | The wheels slip at the start | Lower `maxAccel` |
 | It slides when it stops | Lower `maxBrake` |
 | It slides out of curves | Lower `maxCentripetal` |
-| It goes wide where two curves meet | [Join them smoothly](/concepts/paths#join-curves), or set `cornerCut` |
+| It almost stops where two curves meet | [Join them smoothly](/concepts/paths#join-curves), or set `cornerCut` |
 | It shakes | Check `kS`, `kV` and `kA` first, then lower the first two `translation` or `heading` gains |
 | It's always a bit behind or ahead | Run [Auto Tune](/guides/auto-tune) again |
 | `isDone()` takes too long | Make `tolerance` bigger |
