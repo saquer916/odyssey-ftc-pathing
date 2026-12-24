@@ -1,0 +1,104 @@
+---
+title: "Units and coordinates in Odyssey"
+sidebarTitle: "Coordinates"
+description: "Odyssey uses millimeters, seconds and radians, with +X forward and +Y left. Learn how field and robot coordinates work and how to convert units."
+keywords: ["coordinates", "units", "Pose2d", "heading", "radians", "millimeters", "field"]
+---
+
+Odyssey measures everything in millimeters, seconds and radians, and uses the same directions as the goBILDA Pinpoint. Most paths that go the wrong way come from mixing up one of these, so it's worth a minute to get them straight.
+
+## Directions
+
+| | Positive means |
+|---|---|
+| X | Forward, the way the robot faced when you called `resetPosAndIMU()` |
+| Y | Left |
+| Heading | Turning left (counterclockwise) |
+
+After `pinpointDriver.resetPosAndIMU()`, the robot is at (0, 0) with heading 0. Keep the robot still while it resets.
+
+A heading of 0 faces +X, and `Math.PI / 2` faces +Y. `Pose2d` keeps headings between -π and π, so a robot that turns past half a turn to the left jumps from 3.14 to -3.14. Odyssey handles that by itself.
+
+## Robot and field coordinates
+
+X and Y stay the same when the robot turns, because they belong to the field. Sometimes you know where something is from the robot's view, like a ball 300 mm in front of it. `Pose2d` converts between the two:
+
+```java
+Pose2d pose = localizer.getPose();
+Vector2d onField = pose.toFieldFrame(new Vector2d(300, 0)); // 300 mm in front of the robot
+Vector2d fromRobot = pose.toRobotFrame(onField);            // back to (300, 0)
+```
+
+Move the robot here and watch what happens to the ball's place on the field:
+
+<FrameDemo />
+
+## Convert units
+
+| From | To | Code |
+|---|---|---|
+| Inches | mm | `inches * 25.4` |
+| Degrees | Radians | `Math.toRadians(degrees)` |
+| Radians | Degrees | `Math.toDegrees(radians)` |
+
+If you'd rather write your paths in inches and degrees, a small helper keeps the code easy to read:
+
+```java
+private static Pose2d inches(double x, double y, double degrees) {
+    return new Pose2d(x * 25.4, y * 25.4, Math.toRadians(degrees));
+}
+```
+
+## Use the whole field's coordinates
+
+(0, 0) doesn't have to be where the robot starts. Call `localizer.setPose()` with the robot's real position, and everything after that is in your field's coordinates. [Write your first auto](/guides/first-auto#start-somewhere-other-than-0-0) shows how.
+
+export const FrameDemo = () => {
+  const [x, setX] = useState(400);
+  const [y, setY] = useState(300);
+  const [degrees, setDegrees] = useState(30);
+  const heading = (degrees * Math.PI) / 180;
+  const ballX = x + 300 * Math.cos(heading);
+  const ballY = y + 300 * Math.sin(heading);
+  const minX = -100;
+  const maxY = 1000;
+  const px = (mm) => mm - minX;
+  const py = (mm) => maxY - mm;
+  const lines = [0, 200, 400, 600, 800, 1000, 1200];
+  const slider = (label, value, set, min, max, step, unit) => (
+    <label style={{ display: "grid", gap: 4, fontSize: 14, minWidth: 0 }}>
+      <span>{label}: {value}{unit}</span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} style={{ width: "100%" }} />
+    </label>
+  );
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+      <svg viewBox="0 0 1500 1100" style={{ width: "100%", display: "block" }} role="img" aria-label="A robot on a field with a ball 300 mm in front of it">
+        {lines.map((mm) => (
+          <g key={mm} stroke="currentColor" strokeOpacity={mm === 0 ? 0.6 : 0.12} strokeWidth={mm === 0 ? 4 : 2}>
+            <line x1={px(mm)} y1={0} x2={px(mm)} y2={1100} />
+            {mm <= 800 && <line x1={0} y1={py(mm)} x2={1500} y2={py(mm)} />}
+          </g>
+        ))}
+        <text x={1485} y={py(0) - 14} textAnchor="end" fontSize="34" fill="currentColor">+X</text>
+        <text x={px(0) + 14} y={36} fontSize="34" fill="currentColor">+Y</text>
+        <g transform={`translate(${px(x)} ${py(y)}) rotate(${-degrees})`}>
+          <rect x={-150} y={-150} width={300} height={300} rx={20} fill="#0891b2" fillOpacity={0.25} stroke="#0891b2" strokeWidth={6} />
+          <path d="M 90 -45 L 140 0 L 90 45" fill="none" stroke="#0891b2" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        <line x1={px(x)} y1={py(y)} x2={px(ballX)} y2={py(ballY)} stroke="#f59e0b" strokeWidth={5} strokeDasharray="14 12" />
+        <circle cx={px(x)} cy={py(y)} r={10} fill="#0891b2" />
+        <circle cx={px(ballX)} cy={py(ballY)} r={26} fill="#f59e0b" />
+      </svg>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
+        {slider("Robot X", x, setX, 0, 1000, 10, " mm")}
+        {slider("Robot Y", y, setY, 0, 800, 10, " mm")}
+        {slider("Heading", degrees, setDegrees, -180, 180, 5, "°")}
+      </div>
+      <div style={{ fontSize: 14, display: "grid", gap: 4 }}>
+        <div>From the robot, the ball is always at (300, 0).</div>
+        <div>On the field, it's at <strong>({Math.round(ballX)}, {Math.round(ballY)})</strong>. The heading is {heading.toFixed(2)} rad.</div>
+      </div>
+    </div>
+  );
+};

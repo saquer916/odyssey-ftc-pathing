@@ -1,0 +1,89 @@
+---
+title: "Drive your first path"
+sidebarTitle: "Quickstart"
+description: "Add Odyssey to your FTC project, let Auto Tune measure the robot and write the code for you, then drive a first path at a safe speed in seven steps."
+keywords: ["install", "JitPack", "Gradle", "setup", "Auto Tune", "FastPath"]
+---
+
+This page takes you from an empty TeamCode folder to a robot that drives a curve with Odyssey. There's not much to type, because the Auto Tune OpMode measures your robot and writes the code. You need a mecanum robot with a goBILDA Pinpoint, FTC SDK 10.3 or newer, and some open floor.
+
+<Steps>
+  <Step title="Add Odyssey to your project">
+    Open `build.dependencies.gradle` in your robot project and add these two lines. A lot of FTC projects already have the first one.
+
+    ```gradle build.dependencies.gradle
+    repositories {
+        maven { url = 'https://jitpack.io' }
+    }
+
+    dependencies {
+        implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.3.0'
+    }
+    ```
+
+    Then sync Gradle.
+  </Step>
+
+  <Step title="Copy two OpModes">
+    Copy [`AutoTune.java`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/examples/AutoTune.java) and [`FastPath.java`](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/examples/FastPath.java) into your TeamCode folder.
+
+    At the top of `AutoTune`, put in what your motors and Pinpoint are called in the robot configuration, and which odometry pods you have:
+
+    ```java AutoTune.java
+    // left front, right front, left back, right back
+    private static final String[] MOTORS = {"leftFront", "rightFront", "leftBack", "rightBack"};
+    private static final String PINPOINT = "localizer";
+    private static final GoBildaPinpointDriver.GoBildaOdometryPods PODS =
+            GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD; // or goBILDA_SWINGARM_POD
+    ```
+
+    If your names are different from these, change them in `FastPath` too.
+  </Step>
+
+  <Step title="Run Auto Tune">
+    Charge the battery and put the robot on field tiles with **2 m clear in front and half a meter everywhere else**. Then run **Odyssey Auto Tune**. It's in the TeleOp list.
+
+    <Warning>
+      The robot drives by itself for about 25 seconds. Keep a finger on stop.
+    </Warning>
+
+    If something is wrong, like two motors in each other's ports, it stops and tells you what to check. [Auto Tune](/guides/auto-tune) explains every message.
+  </Step>
+
+  <Step title="Paste the code into FastPath">
+    Auto Tune shows a few lines of code, with a comment above each part that says where it goes. You can read it on the Driver Station, or copy it from Logcat in Android Studio (search for `Odyssey`).
+  </Step>
+
+  <Step title="Check the odometry">
+    Before you stop Auto Tune, push the robot 1 m forward by hand. **X should say about 1000.** If it says about 670 or 1500, you picked the wrong pods, so change `PODS` and run it again.
+  </Step>
+
+  <Step title="Measure lX and lY">
+    Take a ruler and measure how far the wheels are from the middle of the robot, in mm. `lX` is front to back and `lY` is side to side. Change both in `FastPath`.
+  </Step>
+
+  <Step title="Drive">
+    Run **Fast Path - Odyssey**. It needs about 1.3 m clear in front of the robot and 1 m to its left. It drives forward, curves to the left while it turns, and stops facing left.
+
+    It starts at 40% speed on purpose. If the robot goes where it should, change `PACE` to 0.7, then to 1.
+  </Step>
+</Steps>
+
+If the robot does something else, stop it and look at [Troubleshooting](/troubleshooting).
+
+## Next steps
+
+<Columns cols={2}>
+  <Card title="Write your first auto" icon="flag" href="/guides/first-auto">
+    Drive several paths and run mechanisms on the way.
+  </Card>
+  <Card title="Draw a path" icon="pen-tool" href="/guides/path-editor">
+    Make your own curves without guessing numbers.
+  </Card>
+</Columns>
+
+## Update Odyssey
+
+When there's a new version, change `v0.3.0` in `build.dependencies.gradle` to the newest [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags) and sync Gradle again. Stick to a tag on your robot, because `main` can change any day.
+
+Run Auto Tune again whenever the robot gets a lot heavier or lighter.

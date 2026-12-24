@@ -1,0 +1,219 @@
+---
+title: "Paths, curves and headings"
+sidebarTitle: "Paths and headings"
+description: "How Odyssey paths work: bend a Bezier curve with four points, join curves so the robot doesn't stop, and choose where the robot faces on the way."
+keywords: ["Bezier curve", "BezierCurve", "Path", "control points", "heading interpolator", "tangent"]
+---
+
+An Odyssey path is one or more Bézier curves in a row. Each curve has four points that say where the robot goes, and a heading interpolator that says where it faces. The two don't depend on each other, so a mecanum robot can drive one way and look another.
+
+## Four points
+
+```java
+new BezierCurve(
+        new Vector2d(0, 0),     // start
+        new Vector2d(400, 0),   // pulls the start of the curve
+        new Vector2d(800, 200), // pulls the end of the curve
+        new Vector2d(800, 600), // end
+        new LinearInterpolator(0, Math.PI / 2))
+```
+
+The robot starts at the first point and ends at the last one. It leaves the start toward the second point, and comes into the end from the direction of the third. It doesn't drive through those two, they only bend the curve.
+
+Drag the points and see what changes. You can also click a point and use the arrow keys.
+
+<CurveDemo />
+
+Some things that help:
+
+- **For a straight line,** put the two middle points on the line, a third and two thirds of the way.
+- **For a wider turn,** move the middle points further from the ends. Tight curves are slower, because the robot has to brake for them.
+- **To leave a wall safely,** put the second point straight out from the wall, so the robot drives away from it before it turns.
+
+## Join curves
+
+Put several curves in one `Path` and the robot drives through all of them without stopping:
+
+```java
+Path path = new Path(first, second, third);
+```
+
+For that to work, two things have to match where curves meet:
+
+1. The next curve starts at the exact point where the last one ended.
+2. The third point of the first curve, the point where they meet, and the second point of the next curve are in one line.
+
+If the second one isn't true, the path has a corner. The [path editor](/guides/path-editor) keeps the points in line for you.
+
+<Warning>
+  Odyssey doesn't slow down for a corner by itself, so the robot goes wide. In the simulator, a 90° corner at full speed took it 228 mm off the path, and a 45° corner 99 mm.
+</Warning>
+
+If you need a corner, you have two choices:
+
+- **Round it off.** Set [`cornerCut`](/reference/settings#motionlimits) to how far the robot may leave the path. With `cornerCut(50)`, the same 90° corner was only 37 mm off, because the robot slows down for it.
+- **Stop there.** Make two paths and drive them one after the other.
+
+## Choose where the robot faces
+
+| Interpolator | The robot | Good for |
+|---|---|---|
+| `new ConstantInterpolator(heading)` | Faces the same way the whole time | Short moves, driving sideways |
+| `new LinearInterpolator(start, end)` | Turns from one heading to the other, the short way around | Getting ready for the next thing |
+| `new TangentInterpolator()` | Faces the way it's driving | Intakes on the front |
+| `new FaceTargetInterpolator(target)` | Keeps facing one spot on the field | Aiming while driving |
+
+Headings are in radians, and `target` is a `Vector2d`.
+
+Every curve has its own interpolator, so check that the heading at the end of one curve is the heading at the start of the next. Small differences in how fast it turns are fine: Odyssey may start a turn a little early to smooth it out, up to 3° by default. That's [`headingSlack`](/reference/settings#motionlimits).
+
+<Note>
+  With `TangentInterpolator`, the robot turns to face the path's direction as soon as it starts. If it faces another way at the start, begin with a curve that goes the way the robot already faces.
+</Note>
+
+### Write your own
+
+`HeadingInterpolator` has one method. It gets `t`, which goes from 0 at the start of the curve to 1 at the end, and returns a heading in radians. This one drives backward, facing away from where it's going:
+
+```java
+HeadingInterpolator backward = (t, curve) -> curve.getTangentAngle(t) + Math.PI;
+```
+
+## Length
+
+`path.getTotalLength()` is the length in mm. That's useful for [actions at the end of a path](/guides/first-auto#do-something-on-the-way).
+
+export const CurveDemo = () => {
+  const [points, setPoints] = useState([[0, 0], [400, 0], [800, 200], [800, 600]]);
+  const [mode, setMode] = useState("LinearInterpolator");
+  const [along, setAlong] = useState(50);
+  const [dragging, setDragging] = useState(-1);
+  const svg = useRef(null);
+  const target = [300, 700];
+  const names = ["Start", "Bends the start", "Bends the end", "End"];
+  const colors = ["#22c55e", "#3b82f6", "#3b82f6", "#ef4444"];
+  const minX = -150;
+  const maxY = 850;
+  const px = (mm) => mm - minX;
+  const py = (mm) => maxY - mm;
+
+  const at = (t) => [0, 1].map((k) =>
+    points[0][k] * (1 - t) ** 3 + 3 * points[1][k] * t * (1 - t) ** 2 + 3 * points[2][k] * t * t * (1 - t) + points[3][k] * t ** 3);
+  const direction = (t) => {
+    const d = [0, 1].map((k) =>
+      3 * (points[1][k] - points[0][k]) * (1 - t) ** 2 + 6 * (points[2][k] - points[1][k]) * (1 - t) * t + 3 * (points[3][k] - points[2][k]) * t * t);
+    return Math.atan2(d[1], d[0]);
+  };
+  const headingAt = (t) => {
+    if (mode === "ConstantInterpolator") return 0;
+    if (mode === "LinearInterpolator") return (t * Math.PI) / 2;
+    if (mode === "TangentInterpolator") return direction(t);
+    const p = at(t);
+    return Math.atan2(target[1] - p[1], target[0] - p[0]);
+  };
+
+  const samples = Array.from({ length: 201 }, (_, i) => at(i / 200));
+  const lengths = [0];
+  for (let i = 1; i < samples.length; i++) {
+    lengths.push(lengths[i - 1] + Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1]));
+  }
+  const total = lengths[200];
+  let index = lengths.findIndex((l) => l >= (total * along) / 100);
+  if (index < 0) index = 200;
+  const t = index / 200;
+  const robot = at(t);
+  const heading = headingAt(t);
+
+  const move = (i, x, y) => {
+    const next = points.map((p) => [...p]);
+    next[i] = [Math.max(-100, Math.min(1300, Math.round(x / 10) * 10)), Math.max(-100, Math.min(800, Math.round(y / 10) * 10))];
+    setPoints(next);
+  };
+  const drag = (e) => {
+    if (dragging < 0 || !svg.current) return;
+    const box = svg.current.getBoundingClientRect();
+    move(dragging, ((e.clientX - box.left) / box.width) * 1500 + minX, maxY - ((e.clientY - box.top) / box.height) * 1000);
+  };
+  const press = (i, e) => {
+    const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    move(i, points[i][0] + step[0], points[i][1] + step[1]);
+  };
+
+  const line = samples.map((p) => `${px(p[0])},${py(p[1])}`).join(" ");
+  const args = {
+    ConstantInterpolator: "0",
+    LinearInterpolator: "0, Math.PI / 2",
+    TangentInterpolator: "",
+    FaceTargetInterpolator: `new Vector2d(${target[0]}, ${target[1]})`,
+  };
+  const vector = (p) => `new Vector2d(${p[0]}, ${p[1]})`;
+  const code = `new BezierCurve(\n        ${vector(points[0])}, ${vector(points[1])},\n        ${vector(points[2])}, ${vector(points[3])},\n        new ${mode}(${args[mode]}))`;
+
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+      <svg
+        ref={svg}
+        viewBox="0 0 1500 1000"
+        style={{ width: "100%", display: "block", touchAction: "none" }}
+        onPointerMove={drag}
+        onPointerUp={() => setDragging(-1)}
+        onPointerLeave={() => setDragging(-1)}
+      >
+        {[0, 200, 400, 600, 800, 1000, 1200].map((mm) => (
+          <g key={mm} stroke="currentColor" strokeOpacity={mm === 0 ? 0.5 : 0.12} strokeWidth={mm === 0 ? 4 : 2}>
+            <line x1={px(mm)} y1={0} x2={px(mm)} y2={1000} />
+            {mm <= 800 && <line x1={0} y1={py(mm)} x2={1500} y2={py(mm)} />}
+          </g>
+        ))}
+        <text x={1485} y={py(0) - 14} textAnchor="end" fontSize="34" fill="currentColor">+X</text>
+        <text x={px(0) + 14} y={36} fontSize="34" fill="currentColor">+Y</text>
+        {[[0, 1], [2, 3]].map(([a, b]) => (
+          <line key={a} x1={px(points[a][0])} y1={py(points[a][1])} x2={px(points[b][0])} y2={py(points[b][1])} stroke="#3b82f6" strokeWidth={4} strokeDasharray="12 10" />
+        ))}
+        <polyline points={line} fill="none" stroke="#f59e0b" strokeWidth={10} strokeLinecap="round" />
+        {mode === "FaceTargetInterpolator" && (
+          <g>
+            <circle cx={px(target[0])} cy={py(target[1])} r={26} fill="none" stroke="#a855f7" strokeWidth={8} />
+            <circle cx={px(target[0])} cy={py(target[1])} r={8} fill="#a855f7" />
+          </g>
+        )}
+        <g transform={`translate(${px(robot[0])} ${py(robot[1])}) rotate(${(-heading * 180) / Math.PI})`}>
+          <rect x={-120} y={-120} width={240} height={240} rx={18} fill="#0891b2" fillOpacity={0.25} stroke="#0891b2" strokeWidth={6} />
+          <path d="M 65 -38 L 108 0 L 65 38" fill="none" stroke="#0891b2" strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        {points.map((p, i) => (
+          <circle
+            key={i}
+            cx={px(p[0])}
+            cy={py(p[1])}
+            r={24}
+            fill={colors[i]}
+            stroke="white"
+            strokeWidth={5}
+            tabIndex={0}
+            role="button"
+            aria-label={`${names[i]}: ${p[0]}, ${p[1]}. Use the arrow keys to move it.`}
+            style={{ cursor: "grab" }}
+            onPointerDown={() => setDragging(i)}
+            onKeyDown={(e) => press(i, e)}
+          />
+        ))}
+      </svg>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <label style={{ display: "grid", gap: 4, fontSize: 14, minWidth: 0 }}>
+          <span>Robot: {Math.round(lengths[index])} of {Math.round(total)} mm</span>
+          <input type="range" min={0} max={100} value={along} onChange={(e) => setAlong(Number(e.target.value))} style={{ width: "100%" }} />
+        </label>
+        <label style={{ display: "grid", gap: 4, fontSize: 14, minWidth: 0 }}>
+          <span>Heading: {Math.round((heading * 180) / Math.PI)}°</span>
+          <select value={mode} onChange={(e) => setMode(e.target.value)} style={{ width: "100%", padding: "6px 8px", borderRadius: 8, border: "1px solid rgba(127,127,127,.4)", background: "transparent", color: "inherit", font: "inherit" }}>
+            {Object.keys(args).map((name) => <option key={name} value={name} style={{ color: "#111", background: "#fff" }}>{name}</option>)}
+          </select>
+        </label>
+      </div>
+      <pre style={{ margin: 0, padding: 12, borderRadius: 8, background: "rgba(127,127,127,.12)", fontSize: 12.5, overflowX: "auto", color: "inherit" }}>{code}</pre>
+    </div>
+  );
+};

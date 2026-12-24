@@ -1,0 +1,83 @@
+---
+title: "Measure your robot with Auto Tune"
+sidebarTitle: "Auto Tune"
+description: "What the Odyssey Auto Tune OpMode does in its 25 seconds, how to use the code it writes, and what to check when it stops with a message."
+keywords: ["tuning", "kS", "kV", "kA", "motor direction", "odometry pods", "offsets"]
+---
+
+Auto Tune is an OpMode that measures everything Odyssey needs to know about your robot, except where the wheels are. It drives by itself for about 25 seconds and then shows code to paste into your OpMode. The [quickstart](/quickstart) shows how to run it. This page explains what it does and what its messages mean.
+
+## What it measures
+
+| Step | What the robot does | What it finds |
+|---|---|---|
+| 1 | Turns one wheel at a time | Which motors are reversed |
+| 2 | Drives a little forward, then left | Which way each odometry pod counts |
+| 3 | Spins once left and once right | How far the pods are from the middle of the robot |
+| 4 | Drives forward and back at two powers | `kS`, `kV` and `kA` |
+
+`kS` is the power it takes to get the robot moving, `kV` is how much more it takes to go faster, and `kA` is how much it takes to speed up. [How Odyssey drives](/concepts/how-it-works) shows what they do.
+
+## What you get
+
+The result looks like this. The numbers are from the simulated robot, so yours will be different.
+
+```java
+// 1. in place of the same three lines
+private static final double kS = 0.11433;
+private static final double kV = 0.000442;
+private static final double kA = 0.000154;
+// 2. right above pinpointDriver.resetPosAndIMU()
+pinpointDriver.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+pinpointDriver.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+pinpointDriver.setOffsets(-83.9, -167.8, org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.MM);
+```
+
+Some robots also get a third part with `setDirection` lines. It goes right below `drive = new MecanumDrive(...)`, because `MecanumDrive` sets the directions itself and would overwrite anything above it.
+
+Use the same three parts in every OpMode that uses Odyssey.
+
+<Tip>
+  You don't have to type it from the Driver Station. The same code is in Logcat in Android Studio. Search for `Odyssey`.
+</Tip>
+
+## Check it
+
+When Auto Tune is done, it shows X and Y while you push the robot by hand:
+
+- Push the robot 1 m forward. X should say about 1000.
+- Push it to the left. Y should go up.
+
+If X says about 670 or 1500, `PODS` is set to the wrong kind. Change it and run Auto Tune again.
+
+You still have to measure `lX` and `lY` yourself. They're how far the wheels are from the middle of the robot in mm, front to back and side to side.
+
+## When it stops with a message
+
+<AccordionGroup>
+  <Accordion title="The Pinpoint says ... Check its cables">
+    The Pinpoint isn't ready. Check the cable to the hub and both pod cables, then run it again.
+  </Accordion>
+  <Accordion title="... didn't turn the robot">
+    That wheel didn't move the robot. Check the motor's cable and its name in the robot configuration.
+  </Accordion>
+  <Accordion title="The robot turned instead of driving straight">
+    Two motors are probably in each other's ports. Compare the ports with the names in the robot configuration.
+  </Accordion>
+  <Accordion title="The forward or sideways pod didn't count">
+    Check the pod's cable and that its wheel touches the floor. It can also mean that motors are in each other's ports, or that the mecanum wheels are on the wrong corners. From above, the rollers should make an X.
+  </Accordion>
+  <Accordion title="The pods are in each other's ports">
+    Swap the two pod cables on the Pinpoint.
+  </Accordion>
+  <Accordion title="The robot turns too slowly">
+    Charge the battery and try again.
+  </Accordion>
+  <Accordion title="These don't look right: kS ..., kV ..., kA ...">
+    The numbers aren't possible for a normal robot. Check that the wheels aren't slipping and that `PODS` is the right kind.
+  </Accordion>
+</AccordionGroup>
+
+## When to run it again
+
+Run Auto Tune again when the robot gets a lot heavier or lighter, or when you change the drive motors, the wheels or the pods.

@@ -1,0 +1,118 @@
+---
+title: "How Odyssey plans and drives a path"
+sidebarTitle: "How it works"
+description: "How Odyssey turns a path into motor powers: a speed plan built from your motors' limits, feedforward for most of the work, and PID for the rest."
+keywords: ["feedforward", "motion profile", "PID", "kS kV kA", "mecanum", "voltage compensation"]
+---
+
+Odyssey does its work in two parts. Before the match, it plans how fast to drive at every spot of the path. During the match, it sends the powers that plan needs and corrects whatever went differently. You don't have to know any of this to use it, but it helps when you tune.
+
+## The plan
+
+`follower.plan()` cuts the path into 5 mm steps and asks what the motors can still do at each one. Three numbers describe your motors, and all of them are measured by [Auto Tune](/guides/auto-tune):
+
+```text
+power = kS + kV × speed + kA × acceleration
+```
+
+- `kS` gets the robot moving against friction.
+- `kV` keeps it at a speed. The faster it goes, the more power this takes.
+- `kA` speeds it up or slows it down.
+
+The motors can't give more than full power. So the faster the robot already goes, the less is left to speed up with. Try it with the numbers from our robot:
+
+<MotorDemo />
+
+<Note>
+  This is the planner's own math for driving straight forward, with the default settings. Strafing, turning and curves take extra power, so there's less left for speeding up.
+</Note>
+
+A simple planner uses one top speed and one acceleration for the whole path. Those have to be low enough for the worst spot, so the robot is too slow everywhere else. Odyssey checks each spot and also counts:
+
+- **Curves.** The robot has to be pushed toward the inside of the curve, and it can't go so fast that it slides.
+- **Turning.** Turning while driving makes some wheels go faster than others.
+- **Strafing.** It takes more power than driving forward.
+- **Braking.** It goes through the path backward too, so the robot starts braking early enough.
+- **The battery.** A tired battery gives a slower plan, not a plan the robot can't follow.
+
+It plans with 92% of the battery and leaves the rest for corrections.
+
+## Every loop
+
+1. **Where is the robot?** The localizer reads position, heading and speed from the Pinpoint.
+2. **Where should it be?** The follower looks up the plan for this moment. It aims a little ahead, because the reading is already a few milliseconds old when the motors get their power.
+3. **What does the plan need?** The formula above turns the planned speed and acceleration into a power for each wheel. That's called feedforward, and it does most of the work.
+4. **What went wrong?** PID adds a push back toward the path and toward the right heading.
+5. **Does it fit?** If a wheel would need more than full power, Odyssey first moves work to the other wheels. If that's not enough, it gives up speed along the path before it gives up steering.
+
+## When the robot gets hit
+
+A plan that just runs on a timer would keep going while the robot is stuck, and then make it cut across the field to catch up. Odyssey's clock waits:
+
+- If the robot falls behind, the plan slows down, and stops completely when it's too far behind.
+- If something pushes it off to the side, the plan slows down while the robot gets back on the path.
+- If it gets ahead, the plan skips forward.
+
+That's also why [actions along the path](/guides/first-auto#do-something-on-the-way) go by distance, not time.
+
+## At the end
+
+The follower keeps holding the last position. `isDone()` turns true when the plan is over and the robot is within 12 mm and 2° of the end and has almost stopped. You can change those numbers with [`tolerance()`](/reference/settings#followergains).
+
+export const MotorDemo = () => {
+  const [volts, setVolts] = useState(12.5);
+  const [speed, setSpeed] = useState(800);
+  // FastPath's constants and the defaults in MotionLimits
+  const kS = 0.11265;
+  const kV = 0.000444;
+  const kA = 0.000154;
+  const maxAccel = 5000;
+  const sag = 1.1;
+  const top = (0.92 * volts) / 12;
+  const friction = (sag * kS) / 1.05; // how MecanumModel fades kS in the plan
+  const hold = (v) => kV * v + friction;
+  const left = (v) => Math.min(maxAccel, (top - hold(v)) / (sag * kA));
+  const topSpeed = (top - friction) / kV;
+  const shown = Math.min(speed, Math.floor(topSpeed / 10) * 10);
+  const maxSpeed = 2200;
+  const px = (v) => 80 + (v / maxSpeed) * 600;
+  const py = (a) => 260 - (a / 5000) * 230;
+  const curve = Array.from({ length: 111 }, (_, i) => i * 20).filter((v) => v <= topSpeed);
+  const area = `${px(0)},${py(0)} ${curve.map((v) => `${px(v)},${py(left(v))}`).join(" ")} ${px(topSpeed)},${py(0)}`;
+  const share = Math.round((hold(shown) / top) * 100);
+  return (
+    <div className="not-prose" style={{ border: "1px solid rgba(127,127,127,.25)", borderRadius: 12, padding: 16, display: "grid", gap: 12 }}>
+      <svg viewBox="0 0 700 310" style={{ width: "100%", display: "block" }} role="img" aria-label="Acceleration the motors have left at each speed">
+        {[0, 1000, 2000, 3000, 4000, 5000].map((a) => (
+          <g key={a}>
+            <line x1={80} x2={680} y1={py(a)} y2={py(a)} stroke="currentColor" strokeOpacity={a === 0 ? 0.5 : 0.12} />
+            <text x={72} y={py(a) + 4} textAnchor="end" fontSize="12" fill="currentColor">{a}</text>
+          </g>
+        ))}
+        {[0, 500, 1000, 1500, 2000].map((v) => (
+          <text key={v} x={px(v)} y={280} textAnchor="middle" fontSize="12" fill="currentColor">{v}</text>
+        ))}
+        <text x={380} y={302} textAnchor="middle" fontSize="13" fill="currentColor">Speed (mm/s)</text>
+        <text x={18} y={145} textAnchor="middle" fontSize="13" fill="currentColor" transform="rotate(-90 18 145)">Speeding up (mm/s²)</text>
+        <polygon points={area} fill="#0891b2" fillOpacity={0.18} />
+        <polyline points={curve.map((v) => `${px(v)},${py(left(v))}`).join(" ")} fill="none" stroke="#0891b2" strokeWidth={3} />
+        <line x1={px(shown)} x2={px(shown)} y1={py(0)} y2={py(left(shown))} stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 4" />
+        <circle cx={px(shown)} cy={py(left(shown))} r={6} fill="#f59e0b" />
+      </svg>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <label style={{ display: "grid", gap: 4, fontSize: 14, minWidth: 0 }}>
+          <span>Speed: {shown} mm/s</span>
+          <input type="range" min={0} max={maxSpeed} step={10} value={shown} onChange={(e) => setSpeed(Number(e.target.value))} style={{ width: "100%" }} />
+        </label>
+        <label style={{ display: "grid", gap: 4, fontSize: 14, minWidth: 0 }}>
+          <span>Battery: {volts.toFixed(1)} V</span>
+          <input type="range" min={10.5} max={13.5} step={0.1} value={volts} onChange={(e) => setVolts(Number(e.target.value))} style={{ width: "100%" }} />
+        </label>
+      </div>
+      <div style={{ fontSize: 14, display: "grid", gap: 4 }}>
+        <div>Staying at this speed takes <strong>{share}%</strong> of the power the planner uses. The rest can speed the robot up by <strong>{Math.max(0, Math.round(left(shown) / 10) * 10)} mm/s²</strong>.</div>
+        <div>The planned top speed at this voltage is about {Math.round(topSpeed / 10) * 10} mm/s.</div>
+      </div>
+    </div>
+  );
+};

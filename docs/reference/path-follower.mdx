@@ -1,0 +1,72 @@
+---
+title: "PathFollower and MotionProfile reference"
+sidebarTitle: "PathFollower"
+description: "Every public method of PathFollower and MotionProfile in Odyssey: planning, following, holding a pose, reading progress, and running actions."
+keywords: ["PathFollower", "MotionProfile", "follow", "plan", "hold", "isDone", "getDistance"]
+---
+
+`PathFollower` is the class you use to drive with Odyssey. It makes a `MotionProfile` from a path, follows it, and holds the robot at the end. Distances are in mm, times in seconds and angles in radians.
+
+## PathFollower
+
+`com.odysseypathing.follower.PathFollower`
+
+```java
+PathFollower follower = new PathFollower(localizer, model, limits, gains);
+```
+
+| Parameter | Type | What it is |
+|---|---|---|
+| `localizer` | `Localizer` | Where the robot is, usually a [`PinpointLocalizer`](/reference/robot#pinpointlocalizer) |
+| `model` | `MecanumModel` | Your robot's [`kS`, `kV`, `kA`, `lX` and `lY`](/reference/robot#mecanummodel) |
+| `limits` | `MotionLimits` | [How hard it may drive](/reference/settings#motionlimits) |
+| `gains` | `FollowerGains` | [How hard it corrects](/reference/settings#followergains) |
+
+### Plan and drive
+
+| Method | What it does |
+|---|---|
+| `plan(path, volts)` | Works out the speed for a path and returns a `MotionProfile`. Takes a few milliseconds, so call it before the match. |
+| `plan(path, volts, startSpeed)` | The same, for a robot that's already moving along the path at `startSpeed` mm/s. |
+| `follow(plan)` | Starts a planned path. |
+| `follow(path, volts)` | Plans and starts right away. |
+| `hold(pose)` | Goes to a pose close by, without a path, and stays there. Use it to turn on the spot and for small moves. |
+| `update(seconds, volts)` | Returns the four wheel powers for [`MecanumDrive.setPowers()`](/reference/robot#mecanumdrive). Call `localizer.update()` first, every loop. |
+
+`seconds` can come from any timer that keeps counting, because only the difference between loops matters. `volts` is the battery voltage from `drive.getVoltage()`.
+
+`update()` returns the same array every time and overwrites it on the next call. Before the first `follow()` or `hold()`, all four powers are 0.
+
+### See how it's going
+
+| Method | Returns |
+|---|---|
+| `isDone()` | `true` when the robot is at the end and has almost stopped. Keep calling `update()` to hold it there. |
+| `getDistance()` | How far the robot has really driven along the path, in mm. It never goes down, and it stops when the robot is stuck. |
+| `getDistanceRemaining()` | What's left, in mm. |
+| `getProgress()` | 0 at the start of the path, 1 at the end. |
+| `getEndError()` | How far the robot is from the end of the path right now, in a straight line, in mm. |
+
+During `hold()`, the distances and the progress are 0, and `getEndError()` is the distance to the pose you asked for.
+
+<Tip>
+  If something blocks the robot, `isDone()` might never turn true. Give every path a time limit, like `plan.getDuration() + 1` seconds.
+</Tip>
+
+## MotionProfile
+
+`com.odysseypathing.path.MotionProfile`
+
+This is the plan that `follower.plan()` returns. You can follow the same plan more than once.
+
+| Method | What it does |
+|---|---|
+| `at(mm, action)` | Runs `action` once, when the robot gets that far along the path. Returns the plan, so you can add several in a row. |
+| `getDuration()` | How long the path should take, in seconds. |
+| `getTable().getLength()` | The length of the path the robot drives, in mm. It's a bit shorter than `path.getTotalLength()` if you use `cornerCut`. |
+| `getDistance(t)` | Where the plan is after `t` seconds, in mm. |
+| `getSpeed(t)` | The planned speed after `t` seconds, in mm/s. |
+| `getAcceleration(t)` | The planned acceleration along the path after `t` seconds, in mm/s². |
+| `getTimeAt(mm)` | When the plan gets to that distance, in seconds. |
+
+Actions run inside `follower.update()`. If one of them calls `follow()`, the rest of the old path's actions don't run anymore.

@@ -1,0 +1,60 @@
+---
+title: "Odyssey: path following for FTC mecanum robots"
+sidebarTitle: "Introduction"
+description: "Odyssey drives FTC mecanum robots along smooth curves. It plans the speed from what your motors can really do, then keeps the robot on the path."
+keywords: ["FTC", "path following", "mecanum", "autonomous", "Pinpoint", "odometry"]
+---
+
+Odyssey is a Java library that drives an FTC mecanum robot along a path. You describe the path with a few points, and Odyssey works out how fast the robot can go at every spot, then keeps it on the path using a goBILDA Pinpoint for odometry. It comes with an OpMode that tunes itself to your robot, a path editor, and a simulator that runs your real OpModes on a computer.
+
+<Warning>
+  **This is still early.** Odyssey works well in the simulator, but it hasn't been proven on a real robot or at a competition yet. If you need something solid today, [Pedro Pathing](https://pedropathing.com) is more mature and does more.
+</Warning>
+
+## Start here
+
+<Columns cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Add Odyssey to your project, tune it, and drive your first path.
+  </Card>
+  <Card title="Write your first auto" icon="flag" href="/guides/first-auto">
+    Two paths, an intake that turns on while driving, and a full OpMode to copy.
+  </Card>
+  <Card title="Draw a path" icon="pen-tool" href="/guides/path-editor">
+    Drag a curve over a picture of the field and copy the code for it.
+  </Card>
+  <Card title="Try it without a robot" icon="monitor-play" href="/guides/simulator">
+    Run your OpMode on a simulated robot and see where it went.
+  </Card>
+</Columns>
+
+## What the code looks like
+
+This drives 600 mm forward and turns the intake on halfway there:
+
+```java
+Path path = new Path(new BezierCurve(
+        new Vector2d(0, 0), new Vector2d(200, 0),
+        new Vector2d(400, 0), new Vector2d(600, 0),
+        new ConstantInterpolator(0)));
+
+MotionProfile plan = follower.plan(path, drive.getVoltage())
+        .at(300, () -> intake.setPower(1));
+follower.follow(plan);
+
+// every loop
+localizer.update();
+drive.setPowers(follower.update(timer.seconds(), drive.getVoltage()));
+```
+
+## What you need
+
+- A mecanum robot with four drive motors.
+- A [goBILDA Pinpoint](https://www.gobilda.com/pinpoint-odometry-computer-imu-sensor-fusion-for-2-wheel-odometry/) with two odometry pods. If you use something else, you can [write a small class for it](/reference/robot#use-another-kind-of-odometry).
+- FTC SDK 10.3 or newer, because Odyssey uses the Pinpoint driver that comes with it.
+
+## Help out
+
+Results from real robots are what Odyssey needs most right now. If you try it, [open an issue](https://github.com/saquer916/odyssey-ftc-pathing/issues) and say what happened, good or bad. Beginners are welcome too: the [contributing guide](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/.github/CONTRIBUTING.md) explains every step.
+
+Odyssey is free and open source under the [MIT License](https://github.com/saquer916/odyssey-ftc-pathing/blob/main/LICENSE).

@@ -1,0 +1,67 @@
+---
+title: "Draw a path in the path editor"
+sidebarTitle: "Path editor"
+description: "Use the Odyssey path editor to drag a curve over a picture of the FTC field, see how long the path is, and copy the Java code into your OpMode."
+keywords: ["path editor", "GUI", "JavaFX", "visualizer", "Bezier", "field"]
+---
+
+The Odyssey path editor lets you drag a path over a picture of the field and gives you the code for it, so you don't have to guess control points. It runs on your computer and needs Java 17 or newer.
+
+## Open it
+
+Download the Odyssey repo and run the editor from its folder:
+
+<CodeGroup>
+
+```bash Mac and Linux
+git clone https://github.com/saquer916/odyssey-ftc-pathing.git
+cd odyssey-ftc-pathing
+./gradlew :odyssey-gui:run
+```
+
+```powershell Windows
+git clone https://github.com/saquer916/odyssey-ftc-pathing.git
+cd odyssey-ftc-pathing
+.\gradlew.bat :odyssey-gui:run
+```
+
+</CodeGroup>
+
+The first time takes longer, because Gradle downloads what it needs.
+
+<Frame caption="A path with two curves. The numbers are how far the robot has driven by then.">
+  <img src="/images/path-editor.png" alt="The Odyssey path editor with a curved path drawn over the field, and the Java code for it below" />
+</Frame>
+
+## Draw
+
+| Color | What it is |
+|---|---|
+| Green | Where the robot starts |
+| Red | Where it ends |
+| Blue | Bends the path. The robot doesn't drive through these. |
+| Orange | Where two curves meet |
+
+- **Add curve** makes the path longer, and **Remove curve** takes the last curve away.
+- The editor keeps the path smooth at the orange points, so the robot can drive through them without going wide.
+- Point at the path to see how far along it that spot is. That's the number for [`plan.at()`](/guides/first-auto#do-something-on-the-way).
+
+## Use the code
+
+<Steps>
+  <Step title="Pick which way the robot faces">
+    Set **Robot starts facing** to the way your robot points at the start: right, up, left or down on the picture.
+  </Step>
+  <Step title="Copy the code">
+    Press **Copy code** and paste it over the `path = new Path(...)` in your OpMode.
+  </Step>
+  <Step title="Choose the headings">
+    The code uses `new ConstantInterpolator(0)`, so the robot faces the same way the whole time. To turn on the way, swap it for [another interpolator](/concepts/paths#choose-where-the-robot-faces).
+  </Step>
+</Steps>
+
+The copied points are measured from where the robot starts, with the way it faces as +X. That matches what the Pinpoint says after `resetPosAndIMU()`, so you don't need to set a starting position.
+
+<Note>
+  The editor doesn't know about obstacles, so check that your robot fits. It also can't open a path again once you close it, so copy the code first.
+</Note>
