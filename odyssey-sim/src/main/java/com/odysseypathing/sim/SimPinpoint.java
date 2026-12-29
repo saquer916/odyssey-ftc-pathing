@@ -25,8 +25,13 @@ final class SimPinpoint {
     double codeX, codeY;                       // what the OpMode set, mm
     double codeSignX = 1, codeSignY = 1;
 
+    private final double dropoutStart, dropoutLength; // s
+    private final boolean dropoutZeros, dropoutLosesPower;
+    private boolean restarted;
+
     // Snapshot from the last update(), which is what the driver's getters return.
     double readX, readY, readH, readVelX, readVelY, readVelH;
+    SimPinpointDriver.DeviceStatus status = SimPinpointDriver.DeviceStatus.READY;
 
     SimPinpoint(SimConfig c, Random random) {
         this.random = random;
@@ -40,6 +45,10 @@ final class SimPinpoint {
         mountY = c.number("pinpoint.yPodOffsetMm");
         mountSignX = c.flag("pinpoint.xPodReversed") ? -1 : 1;
         mountSignY = c.flag("pinpoint.yPodReversed") ? -1 : 1;
+        dropoutStart = c.number("pinpoint.dropoutStartSeconds");
+        dropoutLength = c.number("pinpoint.dropoutSeconds");
+        dropoutZeros = c.flag("pinpoint.dropoutZeros");
+        dropoutLosesPower = c.flag("pinpoint.dropoutLosesPower");
     }
 
     // vx, vy in m/s (robot frame), omega in rad/s.
@@ -78,13 +87,33 @@ final class SimPinpoint {
         idealH += dh;
     }
 
-    void snapshot() {
+    // time is in s since START
+    void snapshot(double time) {
+        double dropoutEnd = dropoutStart + dropoutLength;
+        if (time >= dropoutStart && time < dropoutEnd) {
+            // what the SDK's driver does when a read fails
+            status = dropoutZeros ? SimPinpointDriver.DeviceStatus.NOT_READY : SimPinpointDriver.DeviceStatus.FAULT_BAD_READ;
+            if (dropoutZeros) readX = readY = readH = readVelX = readVelY = readVelH = 0;
+            return;
+        }
+        status = SimPinpointDriver.DeviceStatus.READY;
+        if (dropoutLosesPower && time >= dropoutEnd) {
+            if (!restarted) loseEverything();
+            if (time < dropoutEnd + 0.25) status = SimPinpointDriver.DeviceStatus.CALIBRATING;
+        }
         readX = estX + readNoiseMm * random.nextGaussian();
         readY = estY + readNoiseMm * random.nextGaussian();
         readH = estH + readNoiseRad * random.nextGaussian();
         readVelX = velX + velocityNoise * random.nextGaussian();
         readVelY = velY + velocityNoise * random.nextGaussian();
         readVelH = velH;
+    }
+
+    private void loseEverything() {
+        restarted = true;
+        reset();
+        codeX = codeY = 0;
+        codeSignX = codeSignY = 1;
     }
 
     void reset() {

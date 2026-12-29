@@ -81,7 +81,7 @@ public class DriveSignCheck extends OpMode {
                     driving = false;
                     runtime.reset();
                 }
-            } else if (runtime.milliseconds() >= SETTLE_MS) {
+            } else if (runtime.milliseconds() >= SETTLE_MS && !Double.isNaN(pose.getX())) { // NaN is a bad reading
                 report(currentStep, pose.relativeTo(stepStart));
                 currentStep = Step.values()[currentStep.ordinal() + 1];
                 stepStart = pose;

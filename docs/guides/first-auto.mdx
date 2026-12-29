@@ -222,7 +222,7 @@ double speed = Math.hypot(velocity.getX(), velocity.getY());
 follower.follow(follower.plan(next, drive.getVoltage(), speed));
 ```
 
-The new path should start where the robot is and go the way it's already moving.
+The new path should start where the robot is and go the way it's already moving. The pose and the speed are NaN after a bad reading, so [check them first](/reference/robot#when-the-pinpoint-cuts-out).
 
 ## Next steps
 

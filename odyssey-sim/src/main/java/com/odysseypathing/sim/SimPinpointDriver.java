@@ -29,8 +29,6 @@ public abstract class SimPinpointDriver implements HardwareDevice {
 
     private final Simulation sim;
     private final SimPinpoint device;
-    private double xOffsetMm;
-    private double yOffsetMm;
     private double yawScalar = 1;
 
     protected SimPinpointDriver() {
@@ -40,7 +38,7 @@ public abstract class SimPinpointDriver implements HardwareDevice {
 
     public void update() {
         sim.io(sim.pinpointUpdateMs);
-        device.snapshot();
+        device.snapshot(sim.timeSinceStart());
     }
 
     public void update(ReadData data) {
@@ -53,10 +51,8 @@ public abstract class SimPinpointDriver implements HardwareDevice {
 
     public void setOffsets(double xOffset, double yOffset, DistanceUnit distanceUnit) {
         sim.io(2 * sim.pinpointWriteMs);
-        xOffsetMm = distanceUnit.toMm(xOffset);
-        yOffsetMm = distanceUnit.toMm(yOffset);
-        device.codeX = xOffsetMm;
-        device.codeY = yOffsetMm;
+        device.codeX = distanceUnit.toMm(xOffset);
+        device.codeY = distanceUnit.toMm(yOffset);
     }
 
     public void recalibrateIMU() {
@@ -117,11 +113,11 @@ public abstract class SimPinpointDriver implements HardwareDevice {
     public int getDeviceID() { return 1; }
     public int getDeviceVersion() { return 2; }
     public float getYawScalar() { return (float) yawScalar; }
-    public DeviceStatus getDeviceStatus() { return DeviceStatus.READY; }
+    public DeviceStatus getDeviceStatus() { return device.status; }
     public int getLoopTime() { return 670; }
     public double getFrequency() { return 1e6 / getLoopTime(); }
-    public float getXOffset(DistanceUnit distanceUnit) { return (float) distanceUnit.fromMm(xOffsetMm); }
-    public float getYOffset(DistanceUnit distanceUnit) { return (float) distanceUnit.fromMm(yOffsetMm); }
+    public float getXOffset(DistanceUnit distanceUnit) { return (float) distanceUnit.fromMm(device.codeX); }
+    public float getYOffset(DistanceUnit distanceUnit) { return (float) distanceUnit.fromMm(device.codeY); }
 
     public double getPosX() { return device.readX; }
     public double getPosX(DistanceUnit distanceUnit) { return distanceUnit.fromMm(device.readX); }
