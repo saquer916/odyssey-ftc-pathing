@@ -177,9 +177,16 @@ public class PathFollower {
         double errorX = refX - x;
         double errorY = refY - y;
         double errorTurn = normalizeAngle(refHeading - heading);
-        double pushX = gains.kP * errorX + gains.kD * (dirX * speed - soonX) + sumX;
-        double pushY = gains.kP * errorY + gains.kD * (dirY * speed - soonY) + sumY;
-        double pushTurn = gains.kPTurn * errorTurn + gains.kDTurn * (refTurn - soonTurn) + sumTurn;
+        double late = Math.max(gains.delay, FollowerGains.USUAL_DELAY) + loopTime;
+        double calm = FollowerGains.calm(gains.kP, late);
+        double calmTurn = FollowerGains.calm(gains.kPTurn, late);
+        double kP = gains.kP * calm * calm;
+        double kD = gains.kD * calm;
+        double kPTurn = gains.kPTurn * calmTurn * calmTurn;
+        double kDTurn = gains.kDTurn * calmTurn;
+        double pushX = kP * errorX + kD * (dirX * speed - soonX) + sumX;
+        double pushY = kP * errorY + kD * (dirY * speed - soonY) + sumY;
+        double pushTurn = kPTurn * errorTurn + kDTurn * (refTurn - soonTurn) + sumTurn;
         double pushSize = Math.hypot(pushX, pushY);
         if (pushSize > gains.maxPush) {
             pushX *= gains.maxPush / pushSize;
@@ -198,9 +205,11 @@ public class PathFollower {
 
         // no windup while a wheel is at its limit
         if (!limited) {
-            sumX = clamp(sumX + gains.kI * errorX * dt, gains.maxIntegral);
-            sumY = clamp(sumY + gains.kI * errorY * dt, gains.maxIntegral);
-            sumTurn = clamp(sumTurn + gains.kITurn * errorTurn * dt, gains.maxIntegralTurn);
+            double kI = gains.kI * calm;
+            double kITurn = gains.kITurn * calmTurn;
+            sumX = clamp(sumX + kI * errorX * dt, gains.maxIntegral);
+            sumY = clamp(sumY + kI * errorY * dt, gains.maxIntegral);
+            sumTurn = clamp(sumTurn + kITurn * errorTurn * dt, gains.maxIntegralTurn);
         }
         checkSettled(pose, timeSeconds);
         if (profile != null) {

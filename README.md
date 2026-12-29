@@ -36,13 +36,11 @@ there's not much to type:
 2. At the top of `AutoTune`, put in what your motors and Pinpoint are called in the robot configuration, and which
    odometry pods you have. If your names are different from ours, change them in `FastPath` too.
 3. Charge the battery and put the robot on field tiles with 2 m clear in front and half a meter everywhere else.
-   Then run **Odyssey Auto Tune**. It drives by itself for about 25 seconds, so keep a finger on stop.
+   Then run **Odyssey Auto Tune**. It drives by itself for about 40 seconds, so keep a finger on stop.
 4. Paste the code it gives you into `FastPath`. It's on the Driver Station, and in Logcat in Android Studio
    (search for `Odyssey`), where you can copy it.
 5. Before you stop it, push the robot 1 m forward by hand. X should say about 1000. If it says about 670 or 1500,
    you picked the wrong pods, so change `PODS` and run it again.
-6. Measure `lX` and `lY` with a ruler and change them in `FastPath`. They're how far your wheels are from the
-   middle of the robot in mm, front to back and side to side.
 
 If something is wrong, like two motors in each other's ports, `AutoTune` stops and tells you what to check.
 

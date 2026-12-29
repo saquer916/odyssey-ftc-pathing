@@ -61,6 +61,8 @@ fails the way a missing device does on the robot.
   as on the robot. Pod setup calls are accepted, but the simulated pods are always set up right.
   `--set pinpoint.dropoutStartSeconds=1 --set pinpoint.dropoutSeconds=0.5` cuts it out for a while, like a
   loose data wire. Add `--set pinpoint.dropoutLosesPower=true` for one that lost power.
+- **Worse robots.** The default robot reacts right away. Real ones don't, so a wobble won't show up until you
+  add `--set motor.delayMs=30 --set pinpoint.delayMs=15 --set drive.turnScrubNm=1 --set motor.stiction=1.3`.
 - **Time.** Simulated time moves when the OpMode talks to hardware:
   - about 1.8 ms per motor write or voltage read, and 2.5 ms per `pinpoint.update()`;
   - about 1 ms of SDK work per `loop()`;

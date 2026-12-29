@@ -3,6 +3,9 @@ package com.odysseypathing.follower;
 // Defaults were tuned in simulation on light and heavy robots, so start with them. The gains turn an error
 // into an acceleration, not a power: kA already covers the robot's weight.
 public class FollowerGains {
+    private static final double CALM = 0.55; // more wobbles, less is slower to get back on the path
+    static final double USUAL_DELAY = 0.02;  // s, the least it plans for
+
     double kP = 140;              // mm/s^2 per mm
     double kD = 25;               // mm/s^2 per mm/s
     double kI = 80;
@@ -15,6 +18,7 @@ public class FollowerGains {
     double patienceBehind = 12;   // mm
     double patienceBeside = 20;   // mm
     double velocityFilter = 0.85; // 1 = no filtering
+    double delay = 0;             // s
     double sensorDelay = 0.003;   // s
     double loopLead = 0.5;        // loops
     double frictionLead = 0.02;   // s
@@ -43,6 +47,19 @@ public class FollowerGains {
         this.patienceBehind = behind;
         this.patienceBeside = beside;
         return this;
+    }
+
+    // How long the robot takes to react to a new power, from AutoTune. The gains above are the most it uses: the
+    // later the robot reacts and the slower the loop is, the softer it corrects, because pushing hard on old
+    // readings makes it wobble. 0 only counts the loop.
+    public FollowerGains delay(double seconds) {
+        this.delay = seconds;
+        return this;
+    }
+
+    // share of the gains' stiffness that stays calm when a correction is this late
+    static double calm(double kP, double late) {
+        return Math.min(1, CALM / (Math.sqrt(kP) * Math.max(1e-6, late)));
     }
 
     public FollowerGains velocityFilter(double share) {

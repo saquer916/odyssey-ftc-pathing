@@ -2,7 +2,7 @@
 title: "Fix common Odyssey problems"
 sidebarTitle: "Troubleshooting"
 description: "What to check when Odyssey doesn't build, the robot drives the wrong way, stops early, shakes, or says it's somewhere it isn't."
-keywords: ["troubleshooting", "help", "wrong direction", "Gradle sync", "stops short", "oscillation", "FAQ"]
+keywords: ["troubleshooting", "help", "wrong direction", "Gradle sync", "stops short", "wobble", "oscillation", "FAQ"]
 ---
 
 Find what's going wrong below. Most Odyssey problems on a new robot come from a motor direction, the wrong odometry pods, or `kS`, `kV` and `kA` that belong to another robot, and [Auto Tune](/guides/auto-tune) fixes all three.
@@ -55,8 +55,10 @@ Find what's going wrong below. Most Odyssey problems on a new robot come from a 
   <Accordion title="It slips or slides">
     Lower `maxAccel` if it slips at the start, `maxBrake` if it slides at the end, and `maxCentripetal` if it slides out of curves. They're all in [`MotionLimits`](/reference/settings#motionlimits).
   </Accordion>
-  <Accordion title="It shakes">
-    Check that `kS`, `kV` and `kA` are from your robot. If they are, lower the first two gains in [`translation()`](/reference/settings#followergains), or in `heading()` if it's the turning that shakes.
+  <Accordion title="It shakes or wobbles">
+    The robot reacts later than Odyssey thinks, so it corrects too far each time. Run the newest [Auto Tune](/guides/auto-tune) and paste every part, also the `MecanumModel` and `FollowerGains` ones.
+
+    If it still wobbles, add 0.01 to the number in [`delay()`](/reference/settings#followergains) and try again, up to three times. Then look for something loose, like a wheel, a pod or the Pinpoint. Lowering the `heading()` gains by hand can make it worse, because the robot then swings slower but further.
   </Accordion>
   <Accordion title="It almost stops in the middle of a path">
     Two curves probably meet at a corner, and `PathFollower` slows down for those. See [Join curves](/concepts/paths#join-curves).

@@ -1,11 +1,11 @@
 ---
 title: "Measure your robot with Auto Tune"
 sidebarTitle: "Auto Tune"
-description: "What the Odyssey Auto Tune OpMode does in its 25 seconds, how to use the code it writes, and what to check when it stops with a message."
-keywords: ["tuning", "kS", "kV", "kA", "motor direction", "odometry pods", "offsets"]
+description: "What the Odyssey Auto Tune OpMode does in its 40 seconds, how to use the code it writes, and what to check when it stops with a message."
+keywords: ["tuning", "kS", "kV", "kA", "delay", "wobble", "motor direction", "odometry pods", "offsets"]
 ---
 
-Auto Tune is an OpMode that measures everything Odyssey needs to know about your robot, except where the wheels are. It drives by itself for about 25 seconds and then shows code to paste into your OpMode. The [quickstart](/quickstart) shows how to run it. This page explains what it does and what its messages mean.
+Auto Tune is an OpMode that measures everything Odyssey needs to know about your robot. It drives by itself for about 40 seconds and then shows code to paste into your OpMode. The [quickstart](/quickstart) shows how to run it. This page explains what it does and what its messages mean.
 
 ## What it measures
 
@@ -15,27 +15,38 @@ Auto Tune is an OpMode that measures everything Odyssey needs to know about your
 | 2 | Drives a little forward, then left | Which way each odometry pod counts |
 | 3 | Spins once left and once right | How far the pods are from the middle of the robot |
 | 4 | Drives forward and back at two powers | `kS`, `kV` and `kA` |
+| 5 | Turns back and forth | `lX` and `lY`, what turning takes, and how late the robot reacts |
+| 6 | Strafes right and left | What strafing takes |
+| 7 | Turns 20° and back with Odyssey | If it still wobbles. Then it corrects softer and tries again. |
 
 `kS` is the power it takes to get the robot moving, `kV` is how much more it takes to go faster, and `kA` is how much it takes to speed up. [How Odyssey drives](/concepts/how-it-works) shows what they do.
 
+Every robot reacts a little late. The hub takes time to send the power, the gears have some slack, and the Pinpoint's reading is already a bit old. If Odyssey pushes hard on old readings, the robot turns too far, turns back too far, and wobbles. So Auto Tune measures the delay, and [`delay()`](/reference/settings#followergains) makes Odyssey correct as hard as your robot can take, but not harder.
+
 ## What you get
 
-The result looks like this. The numbers are from the simulated robot, so yours will be different.
+The result looks like this. The numbers are from the simulated robot, so yours will be different. It reacts almost right away, so expect a bigger `delay` on a real robot.
 
 ```java
-// 1. in place of the same three lines
+// 1. in place of the same lines
 private static final double kS = 0.11433;
 private static final double kV = 0.000442;
 private static final double kA = 0.000154;
+private static final double lX = 178.7;
+private static final double lY = 178.7;
 // 2. right above pinpointDriver.resetPosAndIMU()
 pinpointDriver.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
 pinpointDriver.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
 pinpointDriver.setOffsets(-83.9, -167.8, org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.MM);
+// 3. in place of new MecanumModel(kS, kV, kA, lX, lY)
+new MecanumModel(kS, kV, kA, lX, lY, 0.0768, 0.0203, 0.01163)
+// 4. in place of new FollowerGains()
+new FollowerGains().delay(0.004)
 ```
 
-Some robots also get a third part with `setDirection` lines. It goes right below `drive = new MecanumDrive(...)`, because `MecanumDrive` sets the directions itself and would overwrite anything above it.
+Some robots also get a fifth part with `setDirection` lines. It goes right below `drive = new MecanumDrive(...)`, because `MecanumDrive` sets the directions itself and would overwrite anything above it.
 
-Use the same three parts in every OpMode that uses Odyssey.
+Use the same parts in every OpMode that uses Odyssey. Parts 3 and 4 are easy to forget, and they're the ones that keep it from wobbling.
 
 <Tip>
   You don't have to type it from the Driver Station. The same code is in Logcat in Android Studio. Search for `Odyssey`.
@@ -50,7 +61,7 @@ When Auto Tune is done, it shows X and Y while you push the robot by hand:
 
 If X says about 670 or 1500, `PODS` is set to the wrong kind. Change it and run Auto Tune again.
 
-You still have to measure `lX` and `lY` yourself. They're how far the wheels are from the middle of the robot in mm, front to back and side to side.
+`lX` and `lY` are how far the wheels are from the middle of the robot in mm, front to back and side to side. Auto Tune gets them from how fast the robot turns. It can only tell what they add up to, and that's all Odyssey needs, so it gives you the same number twice. If you want to check, measure both with a ruler and add them up. That should be close to Auto Tune's two numbers added up.
 
 ## When it stops with a message
 
@@ -72,6 +83,12 @@ You still have to measure `lX` and `lY` yourself. They're how far the wheels are
   </Accordion>
   <Accordion title="The robot turns too slowly">
     Charge the battery and try again.
+  </Accordion>
+  <Accordion title="Turning doesn't look right">
+    The robot didn't turn the way it should for the power it got. Check for loose wheels, and that the Pinpoint can't move.
+  </Accordion>
+  <Accordion title="It still wobbles a bit">
+    You get the code anyway, but something on the robot is probably loose. Check the wheels, the pods and the Pinpoint, then run it again.
   </Accordion>
   <Accordion title="These don't look right: kS ..., kV ..., kA ...">
     The numbers aren't possible for a normal robot. Check that the wheels aren't slipping and that `PODS` is the right kind.

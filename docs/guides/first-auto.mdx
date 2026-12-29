@@ -35,7 +35,7 @@ import com.odysseypathing.path.heading.LinearInterpolator;
 @Autonomous(name = "My Auto")
 public class MyAuto extends LinearOpMode {
 
-    // from AutoTune, and lX and lY from a ruler
+    // from AutoTune
     private static final double kS = 0.11265261;
     private static final double kV = 0.000444;
     private static final double kA = 0.000154;
@@ -64,6 +64,7 @@ public class MyAuto extends LinearOpMode {
         drive = new MecanumDrive(kS, kV, kA, lX, lY, leftFront, rightFront, leftBack, rightBack,
                 hardwareMap.voltageSensor.iterator().next());
         // the setDirection lines go here, if AutoTune gave you any
+        // use your own MecanumModel and FollowerGains from AutoTune here
         follower = new PathFollower(localizer, new MecanumModel(kS, kV, kA, lX, lY),
                 new MotionLimits().pace(PACE), new FollowerGains());
 
