@@ -30,7 +30,7 @@ public class TwoTipAuto extends LinearOpMode {
 
     private static final boolean BLUE = false;
 
-    // From AutoTune, and measure lX and lY with a ruler.
+    // From AutoTune.
     private static final double kS = 0.11265261;
     private static final double kV = 0.000444;
     private static final double kA = 0.000154;
@@ -89,7 +89,8 @@ public class TwoTipAuto extends LinearOpMode {
         localizer = new PinpointLocalizer(pinpointDriver);
 
         drive = new MecanumDrive(kS, kV, kA, lX, lY, leftFront, rightFront, leftBack, rightBack, voltageSensor);
-        // part 3 goes here, if AutoTune shows one
+        // part 5 goes here, if AutoTune shows one
+        // parts 3 and 4 go in here
         follower = new PathFollower(localizer, new MecanumModel(kS, kV, kA, lX, lY),
                 new MotionLimits().pace(PACE), new FollowerGains());
 

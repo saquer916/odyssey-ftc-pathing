@@ -56,10 +56,11 @@ if (follower.isDone()) { /* follow the next path */ }
 | `MotionLimits.maxAccel` / `maxBrake` / `maxCentripetal` | 5000 / 4500 / 5000 mm/s² | How hard the wheels may push on the floor. The motors' own limits come from `MecanumModel`. |
 | `MotionLimits.cornerCut` | 0 mm | How far the robot may leave the path to round off corners. More is faster. At 0 it slows down for them instead, almost to a stop at 90°. |
 | `MotionLimits.headingSlack` | 3° | How far the heading may be off so that turns start and stop smoothly. |
+| `FollowerGains.delay` | 0 s | How late the robot reacts, from `AutoTune`. The later it is, the softer it corrects, so it doesn't wobble. |
 | `FollowerGains.translation` / `heading` | | Correction strength. They turn an error into an acceleration, so they don't depend on the robot's weight. |
 
-Measuring only `kS`, `kV` and `kA` is enough. `MecanumModel` estimates what strafing and turning need, and in
-simulation that was as good as measuring it.
+`AutoTune` also measures what strafing and turning need, and how late the robot reacts. Paste those too. If you leave
+them out, `MecanumModel` estimates them, and a robot that scrubs a lot or reacts late can wobble.
 
 ## How it works
 

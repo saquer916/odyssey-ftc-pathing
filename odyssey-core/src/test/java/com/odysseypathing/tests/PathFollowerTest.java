@@ -324,7 +324,7 @@ public class PathFollowerTest {
     // the speed came out 4 times too high after a 0.4 s loop, and the robot braked for it
     @Test public void slowLoopDoesNotLookLikeSpeed() {
         robot.measuresVelocity = false;
-        assertEquals(powerAfterOneLoop(LOOP), powerAfterOneLoop(0.4), 0.02);
+        assertTrue(Math.abs(powerAfterOneLoop(0.4)) < Math.abs(powerAfterOneLoop(LOOP)) + 0.02);
     }
 
     // for a robot going 100 mm/s, right on the pose it should hold
@@ -335,5 +335,24 @@ public class PathFollowerTest {
         f.update(0, VOLTS);
         robot.x = 0;
         return f.update(loop, VOLTS)[0];
+    }
+
+    // turning power for being 5 degrees off
+    private double turnPower(double loop, double delay) {
+        FakeRobot still = new FakeRobot();
+        PathFollower f = new PathFollower(still, MecanumModelTest.MODEL, new MotionLimits(), new FollowerGains().delay(delay));
+        f.hold(new Pose2d(0, 0, 0));
+        still.heading = Math.toRadians(5);
+        f.update(0, VOLTS);
+        return Math.abs(f.update(loop, VOLTS)[0]);
+    }
+
+    @Test
+    public void correctsSofterWhenTheRobotReactsLate() {
+        double quick = turnPower(0.01, 0);
+        assertEquals("a small delay shouldn't change anything", quick, turnPower(0.01, 0.01), 1e-9);
+        assertTrue(turnPower(0.01, 0.05) < 0.8 * quick);
+        assertTrue(turnPower(0.01, 0.1) < turnPower(0.01, 0.05));
+        assertTrue("a slow loop is a delay too", turnPower(0.05, 0) < 0.8 * quick);
     }
 }

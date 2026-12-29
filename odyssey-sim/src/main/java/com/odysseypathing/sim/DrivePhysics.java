@@ -5,7 +5,8 @@ package com.odysseypathing.sim;
 // Each wheel is a DC motor at the wheel surface: force = stallForce * (V / 12 - u / freeSpeed),
 // V being the PWM'd battery voltage and u the wheel's surface speed. At zero power with BRAKE the
 // motor leads are shorted (V = 0), so back-EMF brakes the wheel; FLOAT leaves them open.
-// Friction is Coulomb (constant, against u) with a small deadband acting as static friction.
+// Friction is Coulomb (constant, against u) with a small deadband acting as static friction. A wheel
+// can also stick harder than it rolls, and turning can scrub on top of that.
 //
 // Wheels connect to the body through the same mixing MecanumDrive uses:
 //   u_i = vx * FWD_i + vy * STRAFE_i + omega * k * TURN_i,   k = lX + lY
@@ -26,6 +27,9 @@ final class DrivePhysics {
     final double stallCurrent;
     final double friction;
     final double frictionDeadband;
+    final double stiction;
+    final double stictionSpeed;
+    final double turnScrub;
     final double strafeEfficiency;
     final double openCircuitVoltage;
     final double internalResistance;
@@ -50,6 +54,9 @@ final class DrivePhysics {
         stallCurrent = c.number("motor.stallCurrentA");
         friction = c.number("motor.frictionN");
         frictionDeadband = c.number("motor.frictionDeadbandMmPerSec") / 1000.0;
+        stiction = c.number("motor.stiction");
+        stictionSpeed = c.number("motor.stictionFadeMmPerSec") / 1000.0;
+        turnScrub = c.number("drive.turnScrubNm");
         strafeEfficiency = c.number("drive.strafeEfficiency");
         openCircuitVoltage = c.number("battery.openCircuitVolts");
         internalResistance = c.number("battery.internalOhms");
@@ -88,9 +95,10 @@ final class DrivePhysics {
                 drawn += q * stallCurrent * (voltageFraction - u / freeSpeed);
             }
             if (Math.abs(u) < frictionDeadband) {
-                damping += friction / frictionDeadband;
+                damping += friction * stiction / frictionDeadband;
             } else {
-                coulomb = -friction * Math.signum(u);
+                double stuck = Math.exp(-(u / stictionSpeed) * (u / stictionSpeed));
+                coulomb = -friction * (1 + (stiction - 1) * stuck) * Math.signum(u);
             }
             for (int r = 0; r < 3; r++) {
                 double driveShare = r == 1 ? strafeEfficiency : 1.0;
@@ -98,6 +106,10 @@ final class DrivePhysics {
                 for (int col = 0; col < 3; col++) m[r][col] += dt * damping * a[r] * a[col];
             }
         }
+
+        double scrubDeadband = frictionDeadband / k;
+        if (Math.abs(omega) < scrubDeadband) m[2][2] += dt * turnScrub / scrubDeadband;
+        else rhs[2] -= dt * turnScrub * Math.signum(omega);
 
         double[] v = solve3(m, rhs);
         omega = v[2];

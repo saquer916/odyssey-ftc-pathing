@@ -286,7 +286,7 @@ public class SimulatorTest {
         ByteArrayOutputStream printed = new ByteArrayOutputStream();
         System.setOut(new PrintStream(printed, true, "UTF-8"));
         try {
-            Simulation sim = run(type, 35, settings);
+            Simulation sim = run(type, 60, settings);
             assertNull(sim.failure());
             for (Trace.Sample s : sim.trace.samples) {
                 assertTrue("left its space: " + s.trueX + ", " + s.trueY, s.trueX > -500 && s.trueX < 1500 && Math.abs(s.trueY) < 500);
@@ -309,6 +309,7 @@ public class SimulatorTest {
         assertEquals(KS, constant(code, "kS"), 0.005);
         assertEquals(KV, constant(code, "kV"), 0.00001);
         assertEquals(KA, constant(code, "kA"), 0.000008);
+        assertEquals(140.25 + 221.75, constant(code, "lX") + constant(code, "lY"), 15);
         assertFalse("MecanumDrive already has these directions", code.contains("setDirection("));
     }
 
@@ -326,6 +327,60 @@ public class SimulatorTest {
         assertTrue(offsets.find());
         assertEquals(-84, Double.parseDouble(offsets.group(1)), 1);
         assertEquals(-168, Double.parseDouble(offsets.group(2)), 1);
+    }
+
+    // reacts 45 ms late, sticks when it stops and scrubs when it turns
+    private static final String[] LATE = {"motor.delayMs=30", "pinpoint.delayMs=15", "drive.turnScrubNm=1",
+            "motor.stiction=1.3", "robot.lXmm=150", "robot.lYmm=155", "robot.massKg=9.8", "robot.inertiaKgM2=0.25"};
+
+    // how often the robot turns back by more than a degree after the end of FastPath
+    private int swings(String fastPath) throws IOException {
+        File file = new File(tmp.newFolder(), "FastPath.java");
+        Files.write(file.toPath(), fastPath.getBytes(StandardCharsets.UTF_8));
+        Simulation sim = run(OpModeCompiler.compile(file, tmp.newFolder()), 8, LATE);
+        assertNull(sim.failure());
+        int swings = 0;
+        double way = 0;
+        double furthest = sampleAt(sim, 5).trueHeading;
+        for (Trace.Sample s : sim.trace.samples) {
+            if (s.time < 5) continue;
+            double off = s.trueHeading - furthest;
+            if (off * way > 0) furthest = s.trueHeading;
+            if (Math.abs(off) > Math.toRadians(1) && off * way <= 0) {
+                swings++;
+                way = Math.signum(off);
+                furthest = s.trueHeading;
+            }
+        }
+        return swings;
+    }
+
+    private static String pasted(String code, String into, String place, String part) {
+        assertTrue(place + " isn't in FastPath", into.contains(place));
+        Matcher m = Pattern.compile("(?m)^" + part + ".*$").matcher(code);
+        assertTrue(part + " is missing from:\n" + code, m.find());
+        return into.replace(place, m.group());
+    }
+
+    @Test
+    public void autoTuneStopsTheWobble() throws IOException {
+        String before = new String(Files.readAllBytes(new File(OPMODES + "FastPath.java").toPath()), StandardCharsets.UTF_8);
+        assertTrue("this robot should wobble without AutoTune", swings(before) > 5);
+
+        String code = autoTune(LATE);
+        Matcher delay = Pattern.compile("delay\\(([0-9.]+)\\)").matcher(code);
+        assertTrue(code, delay.find());
+        assertEquals(0.045, Double.parseDouble(delay.group(1)), 0.01);
+
+        String after = before;
+        for (String name : new String[] {"kS", "kV", "kA", "lX", "lY"}) {
+            Matcher line = Pattern.compile("private static final double " + name + " = .*;").matcher(before);
+            assertTrue(line.find());
+            after = pasted(code, after, line.group(), "private static final double " + name + " ");
+        }
+        after = pasted(code, after, "new MecanumModel(kS, kV, kA, lX, lY)", "new MecanumModel");
+        after = pasted(code, after, "new FollowerGains()", "new FollowerGains");
+        assertEquals(0, swings(after));
     }
 
     @Test

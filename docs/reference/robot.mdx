@@ -42,9 +42,9 @@ MecanumModel model = new MecanumModel(kS, kV, kA, lX, lY);
 | `lX` | From the middle of the robot to the wheels, front to back | mm |
 | `lY` | From the middle of the robot to the wheels, side to side | mm |
 
-The powers are for a 12 V battery. [Auto Tune](/guides/auto-tune) measures the first three, and you measure `lX` and `lY` with a ruler.
+The powers are for a 12 V battery. [Auto Tune](/guides/auto-tune) measures all of them. Only what `lX` and `lY` add up to matters.
 
-Strafing and turning take extra power, and the model estimates how much. In the simulator, that worked as well as measuring it. If you want to use your own numbers, there's a longer constructor:
+Strafing and turning take extra power. With these five numbers the model estimates how much, but a robot whose wheels scrub a lot can be far off. Auto Tune measures it and writes the longer constructor for you:
 
 ```java
 new MecanumModel(kS, kV, kA, lX, lY, kSStrafe, kSTurn, kATurn)

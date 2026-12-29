@@ -42,7 +42,7 @@ It plans with 92% of the battery and leaves the rest for corrections.
 1. **Where is the robot?** The localizer reads position, heading and speed from the Pinpoint.
 2. **Where should it be?** The follower looks up the plan for this moment. It aims a little ahead, because the reading is already a few milliseconds old when the motors get their power.
 3. **What does the plan need?** The formula above turns the planned speed and acceleration into a power for each wheel. That's called feedforward, and it does most of the work.
-4. **What went wrong?** PID adds a push back toward the path and toward the right heading.
+4. **What went wrong?** PID adds a push back toward the path and toward the right heading. The later your robot reacts, the softer it pushes, because pushing hard on old readings makes a robot wobble.
 5. **Does it fit?** If a wheel would need more than full power, Odyssey first moves work to the other wheels. If that's not enough, it gives up speed along the path before it gives up steering.
 
 ## When the robot gets hit

@@ -1,7 +1,7 @@
 ---
 title: "Drive your first path"
 sidebarTitle: "Quickstart"
-description: "Add Odyssey to your FTC project, let Auto Tune measure the robot and write the code for you, then drive a first path at a safe speed in seven steps."
+description: "Add Odyssey to your FTC project, let Auto Tune measure the robot and write the code for you, then drive a first path at a safe speed in six steps."
 keywords: ["install", "JitPack", "Gradle", "setup", "Auto Tune", "FastPath"]
 ---
 
@@ -17,7 +17,7 @@ This page takes you from an empty TeamCode folder to a robot that drives a curve
     }
 
     dependencies {
-        implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.4.0'
+        implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.5.0'
     }
     ```
 
@@ -44,7 +44,7 @@ This page takes you from an empty TeamCode folder to a robot that drives a curve
     Charge the battery and put the robot on field tiles with **2 m clear in front and half a meter everywhere else**. Then run **Odyssey Auto Tune**. It's in the TeleOp list.
 
     <Warning>
-      The robot drives by itself for about 25 seconds. Keep a finger on stop.
+      The robot drives by itself for about 40 seconds. Keep a finger on stop.
     </Warning>
 
     If something is wrong, like two motors in each other's ports, it stops and tells you what to check. [Auto Tune](/guides/auto-tune) explains every message.
@@ -56,10 +56,6 @@ This page takes you from an empty TeamCode folder to a robot that drives a curve
 
   <Step title="Check the odometry">
     Before you stop Auto Tune, push the robot 1 m forward by hand. **X should say about 1000.** If it says about 670 or 1500, you picked the wrong pods, so change `PODS` and run it again.
-  </Step>
-
-  <Step title="Measure lX and lY">
-    Take a ruler and measure how far the wheels are from the middle of the robot, in mm. `lX` is front to back and `lY` is side to side. Change both in `FastPath`.
   </Step>
 
   <Step title="Drive">
@@ -84,6 +80,6 @@ If the robot does something else, stop it and look at [Troubleshooting](/trouble
 
 ## Update Odyssey
 
-When there's a new version, change `v0.4.0` in `build.dependencies.gradle` to the newest [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags) and sync Gradle again. Stick to a tag on your robot, because `main` can change any day.
+When there's a new version, change `v0.5.0` in `build.dependencies.gradle` to the newest [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags) and sync Gradle again. Stick to a tag on your robot, because `main` can change any day.
 
 Run Auto Tune again whenever the robot gets a lot heavier or lighter.

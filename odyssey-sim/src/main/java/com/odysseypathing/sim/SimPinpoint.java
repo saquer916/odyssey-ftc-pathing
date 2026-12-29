@@ -1,5 +1,7 @@
 package com.odysseypathing.sim;
 
+import java.util.ArrayDeque;
+import java.util.Iterator;
 import java.util.Random;
 
 // What the Pinpoint computes internally (~1.5 kHz, so continuously here), in its own frame, mm / rad.
@@ -13,6 +15,9 @@ final class SimPinpoint {
     private final double readNoiseMm;
     private final double readNoiseRad;
     private final double velocityNoise;
+    private final double delay;                // s
+    private final ArrayDeque<double[]> past = new ArrayDeque<>(); // time, pose, velocity
+    private double clock;
 
     double estX, estY, estH;
     double idealX, idealY, idealH;
@@ -40,6 +45,7 @@ final class SimPinpoint {
         readNoiseMm = c.number("pinpoint.readNoiseMm");
         readNoiseRad = Math.toRadians(c.number("pinpoint.readNoiseDeg"));
         velocityNoise = c.number("pinpoint.velocityNoiseMmPerSec");
+        delay = c.number("pinpoint.delayMs") / 1000.0;
         podsMatchCode = c.flag("pinpoint.podsMatchCode");
         mountX = c.number("pinpoint.xPodOffsetMm");
         mountY = c.number("pinpoint.yPodOffsetMm");
@@ -85,6 +91,18 @@ final class SimPinpoint {
         idealX += dx * Math.cos(idealMid) - dy * Math.sin(idealMid);
         idealY += dx * Math.sin(idealMid) + dy * Math.cos(idealMid);
         idealH += dh;
+
+        clock += dt;
+        if (delay > 0) {
+            past.add(new double[] {clock, estX, estY, estH, velX, velY, velH});
+            while (past.size() > 1 && secondIsOldEnough()) past.removeFirst();
+        }
+    }
+
+    private boolean secondIsOldEnough() {
+        Iterator<double[]> it = past.iterator();
+        it.next();
+        return it.next()[0] <= clock - delay;
     }
 
     // time is in s since START
@@ -101,12 +119,13 @@ final class SimPinpoint {
             if (!restarted) loseEverything();
             if (time < dropoutEnd + 0.25) status = SimPinpointDriver.DeviceStatus.CALIBRATING;
         }
-        readX = estX + readNoiseMm * random.nextGaussian();
-        readY = estY + readNoiseMm * random.nextGaussian();
-        readH = estH + readNoiseRad * random.nextGaussian();
-        readVelX = velX + velocityNoise * random.nextGaussian();
-        readVelY = velY + velocityNoise * random.nextGaussian();
-        readVelH = velH;
+        double[] seen = delay > 0 && !past.isEmpty() ? past.peekFirst() : new double[] {clock, estX, estY, estH, velX, velY, velH};
+        readX = seen[1] + readNoiseMm * random.nextGaussian();
+        readY = seen[2] + readNoiseMm * random.nextGaussian();
+        readH = seen[3] + readNoiseRad * random.nextGaussian();
+        readVelX = seen[4] + velocityNoise * random.nextGaussian();
+        readVelY = seen[5] + velocityNoise * random.nextGaussian();
+        readVelH = seen[6];
     }
 
     private void loseEverything() {
@@ -120,9 +139,10 @@ final class SimPinpoint {
         estX = estY = estH = 0;
         idealX = idealY = idealH = 0;
         velX = velY = velH = 0;
+        past.clear();
     }
 
-    void setX(double mm) { estX = mm; idealX = mm; }
-    void setY(double mm) { estY = mm; idealY = mm; }
-    void setHeading(double rad) { estH = rad; idealH = rad; }
+    void setX(double mm) { estX = mm; idealX = mm; past.clear(); }
+    void setY(double mm) { estY = mm; idealY = mm; past.clear(); }
+    void setHeading(double rad) { estH = rad; idealH = rad; past.clear(); }
 }

@@ -17,11 +17,11 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.4.0'
+    implementation 'com.github.saquer916.odyssey-ftc-pathing:odyssey-ftc:v0.5.0'
 }
 ```
 
-Then sync Gradle. When there's a new version, swap `v0.4.0` for the newest
+Then sync Gradle. When there's a new version, swap `v0.5.0` for the newest
 [tag](https://github.com/saquer916/odyssey-ftc-pathing/tags).
 
 You need FTC SDK 10.3 or newer, because Odyssey uses the Pinpoint driver that comes with it.
@@ -36,13 +36,11 @@ there's not much to type:
 2. At the top of `AutoTune`, put in what your motors and Pinpoint are called in the robot configuration, and which
    odometry pods you have. If your names are different from ours, change them in `FastPath` too.
 3. Charge the battery and put the robot on field tiles with 2 m clear in front and half a meter everywhere else.
-   Then run **Odyssey Auto Tune**. It drives by itself for about 25 seconds, so keep a finger on stop.
+   Then run **Odyssey Auto Tune**. It drives by itself for about 40 seconds, so keep a finger on stop.
 4. Paste the code it gives you into `FastPath`. It's on the Driver Station, and in Logcat in Android Studio
    (search for `Odyssey`), where you can copy it.
 5. Before you stop it, push the robot 1 m forward by hand. X should say about 1000. If it says about 670 or 1500,
    you picked the wrong pods, so change `PODS` and run it again.
-6. Measure `lX` and `lY` with a ruler and change them in `FastPath`. They're how far your wheels are from the
-   middle of the robot in mm, front to back and side to side.
 
 If something is wrong, like two motors in each other's ports, `AutoTune` stops and tells you what to check.
 
@@ -232,7 +230,7 @@ runs the tests and simulates every OpMode in `examples/` on each push. Open the
 | `fix/…`, `docs/…`, `ci/…`, `tune/…`, `sample/…` | One change each, deleted after it's merged. |
 
 The flow is: make a branch for one change → open a pull request into `main` → review (the
-simulator runs on it) → merge. For your robot, use a released version like `v0.4.0`, since `main` can
+simulator runs on it) → merge. For your robot, use a released version like `v0.5.0`, since `main` can
 change any day.
 
 ## Contributing

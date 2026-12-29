@@ -6,6 +6,7 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -43,6 +44,9 @@ public final class Simulation {
     final double voltageReadMs;
     final double pinpointUpdateMs;
     final double pinpointWriteMs;
+    private final double motorDelay;
+    private final ArrayDeque<double[]> powerQueue = new ArrayDeque<>();
+    private double[] arrived = new double[5];
     private final double physicsStep;
     private final double recordInterval;
     private final double loopOverhead;
@@ -79,6 +83,7 @@ public final class Simulation {
         voltageReadMs = config.number("io.voltageReadMs");
         pinpointUpdateMs = config.number("io.pinpointUpdateMs");
         pinpointWriteMs = config.number("io.pinpointWriteMs");
+        motorDelay = config.number("motor.delayMs") / 1000.0;
         physicsStep = config.number("timing.physicsStepMs") / 1000.0;
         recordInterval = config.number("sim.recordIntervalMs") / 1000.0;
         loopOverhead = config.number("timing.loopOverheadMs") / 1000.0;
@@ -277,7 +282,7 @@ public final class Simulation {
         double target = time + seconds;
         while (time < target - 1e-12) {
             double dt = Math.min(physicsStep, target - time);
-            physics.step(dt, power, braking, time);
+            physics.step(dt, delayed(power), braking, time);
             pinpoint.onPhysicsStep(dt, physics.vx, physics.vy, physics.omega);
             time += dt;
             SimClock.set(time);
@@ -290,6 +295,14 @@ public final class Simulation {
             hardStopTime = Double.POSITIVE_INFINITY;
             throw new SimStop();
         }
+    }
+
+    // the powers from motor.delayMs ago: the hub, the gears taking up their slack, the frame bending
+    private double[] delayed(double[] power) {
+        if (motorDelay <= 0) return power;
+        powerQueue.add(new double[] {power[0], power[1], power[2], power[3], time + motorDelay});
+        while (!powerQueue.isEmpty() && powerQueue.peekFirst()[4] <= time) arrived = powerQueue.removeFirst();
+        return arrived;
     }
 
     double time() {
