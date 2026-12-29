@@ -32,6 +32,8 @@ public class PathFollowerTest {
         double strength = 1;
         boolean stuck;
         boolean measuresVelocity = true;
+        boolean badPose;
+        boolean badVelocity;
 
         void drive(double[] power, double seconds) {
             MecanumModel m = MecanumModelTest.MODEL;
@@ -56,9 +58,11 @@ public class PathFollowerTest {
             }
         }
 
-        @Override public Pose2d getPose() { return new Pose2d(x, y, heading); }
+        @Override public Pose2d getPose() { return new Pose2d(badPose ? Double.NaN : x, y, heading); }
         @Override public void update() {}
-        @Override public Velocity2d getVelocity() { return measuresVelocity ? new Velocity2d(vx, vy, omega) : null; }
+        @Override public Velocity2d getVelocity() {
+            return measuresVelocity ? new Velocity2d(badVelocity ? Double.NaN : vx, vy, omega) : null;
+        }
     }
 
     private final FakeRobot robot = new FakeRobot();
@@ -255,5 +259,81 @@ public class PathFollowerTest {
                 .at(0, () -> f.follow(next)).at(0, () -> ran.add("old")));
         run(f, 3 * LOOP);
         assertEquals(Arrays.asList("next"), ran);
+    }
+
+    private void drive(PathFollower f, double volts) {
+        double[] p = f.update(time, volts);
+        for (double q : p) assertTrue("power " + q, Math.abs(q) <= 1 + 1e-9); // false for NaN
+        robot.drive(p, LOOP);
+        time += LOOP;
+    }
+
+    private void finishesAfterABadLoop(Runnable badLoop, PathFollower f) {
+        f.follow(PathTableTest.samplePath(), VOLTS);
+        run(f, 0.5);
+        badLoop.run();
+        robot.badPose = false;
+        robot.badVelocity = false;
+        assertTrue(run(f, 2) < 12);
+        assertAtEnd(STILL, 0.5);
+        assertTrue(f.isDone());
+    }
+
+    @Test public void oneBadPoseDoesNotStopTheRobot() {
+        PathFollower f = follower();
+        finishesAfterABadLoop(() -> { robot.badPose = true; drive(f, VOLTS); }, f);
+    }
+
+    @Test public void oneBadVelocityDoesNotStopTheRobot() {
+        PathFollower f = follower();
+        finishesAfterABadLoop(() -> { robot.badVelocity = true; drive(f, VOLTS); }, f);
+    }
+
+    @Test public void aMissedVoltageReadingDoesNotStopTheRobot() {
+        PathFollower f = follower();
+        finishesAfterABadLoop(() -> drive(f, 0), f);
+    }
+
+    @Test public void stopsWhileThePoseIsGoneAndFinishesAfter() {
+        PathFollower f = follower();
+        f.follow(PathTableTest.samplePath(), VOLTS);
+        run(f, 0.5);
+        robot.badPose = true;
+        for (int i = 0; i < 20; i++) drive(f, VOLTS);
+        for (double p : f.update(time, VOLTS)) assertEquals(0, p, 0);
+        robot.badPose = false;
+        run(f, 3);
+        assertAtEnd(STILL, 0.5);
+    }
+
+    @Test public void doesNotReuseOldPowersWhenTheFirstPoseIsBad() {
+        PathFollower f = follower();
+        f.follow(PathTableTest.samplePath(), VOLTS);
+        run(f, 0.3);
+        f.follow(PathTableTest.samplePath(), VOLTS);
+        robot.badPose = true;
+        for (double p : f.update(time, VOLTS)) assertEquals(0, p, 0);
+    }
+
+    @Test public void planningWithAMissedVoltageReadingIsNotSlow() {
+        double normal = follower().plan(PathTableTest.samplePath(), 12).getDuration();
+        assertEquals(normal, follower().plan(PathTableTest.samplePath(), 0).getDuration(), 1e-9);
+        assertEquals(normal, follower().plan(PathTableTest.samplePath(), Double.NaN).getDuration(), 1e-9);
+    }
+
+    // the speed came out 4 times too high after a 0.4 s loop, and the robot braked for it
+    @Test public void slowLoopDoesNotLookLikeSpeed() {
+        robot.measuresVelocity = false;
+        assertEquals(powerAfterOneLoop(LOOP), powerAfterOneLoop(0.4), 0.02);
+    }
+
+    // for a robot going 100 mm/s, right on the pose it should hold
+    private double powerAfterOneLoop(double loop) {
+        PathFollower f = new PathFollower(robot, MecanumModelTest.MODEL, new MotionLimits(), new FollowerGains().prediction(0, 0));
+        f.hold(new Pose2d(0, 0, 0));
+        robot.x = -100 * loop;
+        f.update(0, VOLTS);
+        robot.x = 0;
+        return f.update(loop, VOLTS)[0];
     }
 }

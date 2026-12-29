@@ -2,6 +2,7 @@ package com.odysseypathing.follower;
 
 import static com.odysseypathing.utils.MathUtils.normalizeAngle;
 
+import com.odysseypathing.control.BatteryVoltage;
 import com.odysseypathing.control.MecanumModel;
 import com.odysseypathing.geometry.Pose2d;
 import com.odysseypathing.geometry.Vector2d;
@@ -16,10 +17,13 @@ import com.odysseypathing.path.PathTable;
 // clock waits when the robot falls behind and skips forward when it gets ahead, so the robot never cuts a
 // corner to catch up. Holds the end pose when the path is done.
 public class PathFollower {
+    private static final double LONGEST_LOOP = 0.1; // s
+
     private final Localizer localizer;
     private final MecanumModel model;
     private final MotionLimits limits;
     private final FollowerGains gains;
+    private final BatteryVoltage battery = new BatteryVoltage();
     private final double[] powers = new double[4];
 
     private PathTable table;
@@ -63,7 +67,7 @@ public class PathFollower {
 
     // startSpeed is mm/s along the path, for a robot that is still moving
     public MotionProfile plan(Path path, double batteryVolts, double startSpeed) {
-        return new MotionProfile(path, model, limits, batteryVolts, startSpeed);
+        return new MotionProfile(path, model, limits, battery.check(batteryVolts), startSpeed);
     }
 
     public void follow(MotionProfile plan) {
@@ -101,15 +105,19 @@ public class PathFollower {
 
     // Call localizer.update() first. Returns powers for MecanumDrive.setPowers(), in an array the next call reuses.
     public double[] update(double timeSeconds, double batteryVolts) {
-        if (profile == null && holdPose == null) {
-            for (int w = 0; w < 4; w++) powers[w] = 0;
-            return powers;
-        }
+        if (profile == null && holdPose == null) return stopped();
+        batteryVolts = battery.check(batteryVolts);
         Pose2d pose = localizer.getPose();
-        double dt = Double.isNaN(previousTime) ? 0 : Math.max(0, Math.min(0.1, timeSeconds - previousTime));
+        double elapsed = Double.isNaN(previousTime) ? 0 : Math.max(0, timeSeconds - previousTime);
+        if (!isNumber(pose.getX(), pose.getY(), pose.getHeading())) {
+            // A bad reading would stay in the integral and the clock for good. Keep going through a short one, but
+            // don't drive blind.
+            return previousPose != null && elapsed <= LONGEST_LOOP ? powers : stopped();
+        }
+        double dt = Math.min(LONGEST_LOOP, elapsed);
         previousTime = timeSeconds;
         if (dt > 0) loopTime = loopTime == 0 ? dt : loopTime + 0.2 * (dt - loopTime);
-        measureVelocity(pose, dt);
+        measureVelocity(pose, dt, elapsed);
 
         // where the robot will be when these powers arrive
         double lead = gains.sensorDelay + gains.loopLead * loopTime;
@@ -202,6 +210,16 @@ public class PathFollower {
         return powers;
     }
 
+    private double[] stopped() {
+        for (int w = 0; w < 4; w++) powers[w] = 0;
+        return powers;
+    }
+
+    private static boolean isNumber(double a, double b, double c) {
+        double sum = a + b + c;
+        return !Double.isNaN(sum) && !Double.isInfinite(sum);
+    }
+
     // Only goes up, so a bump backward doesn't undo it. The clock waits for the robot, so it's always close to the
     // plan. Looking further away could find the wrong part of a path that crosses itself or turns back.
     private void measureTraveled(Pose2d pose) {
@@ -221,8 +239,10 @@ public class PathFollower {
         }
     }
 
-    private void measureVelocity(Pose2d pose, double dt) {
+    // elapsed is the real time since the last pose, dt stops at LONGEST_LOOP
+    private void measureVelocity(Pose2d pose, double dt, double elapsed) {
         Velocity2d measured = localizer.getVelocity();
+        if (measured != null && !isNumber(measured.getX(), measured.getY(), measured.getOmega())) measured = null;
         if (previousPose == null || dt <= 0) {
             if (measured != null) {
                 velocityX = measured.getX();
@@ -230,9 +250,9 @@ public class PathFollower {
                 velocityTurn = measured.getOmega();
             }
         } else {
-            double newX = measured != null ? measured.getX() : (pose.getX() - previousPose.getX()) / dt;
-            double newY = measured != null ? measured.getY() : (pose.getY() - previousPose.getY()) / dt;
-            double newTurn = measured != null ? measured.getOmega() : normalizeAngle(pose.getHeading() - previousPose.getHeading()) / dt;
+            double newX = measured != null ? measured.getX() : (pose.getX() - previousPose.getX()) / elapsed;
+            double newY = measured != null ? measured.getY() : (pose.getY() - previousPose.getY()) / elapsed;
+            double newTurn = measured != null ? measured.getOmega() : normalizeAngle(pose.getHeading() - previousPose.getHeading()) / elapsed;
             // Filters around the planned change in speed, because plain smoothing always lags behind.
             velocityX = filtered(velocityX + plannedX * dt, newX);
             velocityY = filtered(velocityY + plannedY * dt, newY);
