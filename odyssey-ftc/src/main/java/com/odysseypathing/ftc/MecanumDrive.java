@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import com.odysseypathing.control.BatteryVoltage;
 import com.odysseypathing.follower.DriveSignal;
 
 public class MecanumDrive {
@@ -19,6 +20,8 @@ public class MecanumDrive {
     private final double kA;
     private final double k;
     private final VoltageSensor voltageSensor;
+    private final BatteryVoltage battery = new BatteryVoltage();
+
     public MecanumDrive(double kS, double kV, double kA, double lX, double lY, DcMotorEx leftFront, DcMotorEx rightFront, DcMotorEx leftBack, DcMotorEx rightBack, VoltageSensor voltageSensor) {
         this.rightFront = rightFront;
         this.leftFront = leftFront;
@@ -71,7 +74,7 @@ public class MecanumDrive {
         double a_BL = af + as;
         double a_BR = af - as;
 
-        double voltageComp = 12.0 / voltageSensor.getVoltage();
+        double voltageComp = 12.0 / getVoltage();
 
         double p_FL = (kS * Math.signum(v_FL) + kV * v_FL + kA * a_FL) * voltageComp;
         double p_FR = (kS * Math.signum(v_FR) + kV * v_FR + kA * a_FR) * voltageComp;
@@ -102,6 +105,6 @@ public class MecanumDrive {
     }
 
     public double getVoltage() {
-        return voltageSensor.getVoltage();
+        return battery.check(voltageSensor.getVoltage());
     }
 }

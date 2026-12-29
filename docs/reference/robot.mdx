@@ -19,7 +19,7 @@ MecanumDrive drive = new MecanumDrive(kS, kV, kA, lX, lY,
 | Method | What it does |
 |---|---|
 | `setPowers(powers)` | Sends the four powers from `PathFollower.update()`. The order is left front, right front, left back, right back. |
-| `getVoltage()` | Reads the battery voltage. |
+| `getVoltage()` | Reads the battery voltage. Gives the last good one if the hub misses a reading. |
 | `drive(signal)` | For the [older follower](/reference/older-follower). Turns a `DriveSignal` into powers. |
 
 <Warning>
