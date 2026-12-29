@@ -10,6 +10,7 @@ import com.odysseypathing.path.Path;
 import com.odysseypathing.path.VelocityProfile;
 
 public class Follower {
+    private static final double LONGEST_GAP = 0.1; // s
 
     private final Path path;
     private final Localizer localizer;
@@ -21,6 +22,8 @@ public class Follower {
     private final double minDriveSpeed;
     private final double floorCutoff;
     private double lastDistanceRemaining;
+    private double lastGoodTime = Double.NaN;
+    private DriveSignal lastSignal;
 
     public Follower(Path path, Localizer localizer, VelocityProfile velocityProfile, PIDController pidTranslational, PIDController pidHeading, double minDriveSpeed, double floorCutoff) {
         this.path = path;
@@ -40,6 +43,13 @@ public class Follower {
 
     public DriveSignal update(double currentTime) {
         Pose2d pose = localizer.getPose();
+        if (Double.isNaN(pose.getX() + pose.getY() + pose.getHeading())) {
+            // It would stay in the PIDs for good. Keep going through a short one, but don't drive blind.
+            if (currentTime - lastGoodTime <= LONGEST_GAP) return lastSignal;
+            pidTranslational.reset();
+            pidHeading.reset();
+            return new DriveSignal(0, 0, 0, 0, 0);
+        }
         double distance = path.getDistanceOnPath(pose.getPosition());
         Pose2d reference = path.getPointOnPath(distance);
         double distanceRemaining = totalLength - distance;
@@ -87,7 +97,9 @@ public class Follower {
         Vector2d accelVector = accelSum.rotateVector(-pose.getHeading());
 
         // applying to drive signal
-        return new DriveSignal(velocityVector.getX(), velocityVector.getY(), accelVector.getX(), accelVector.getY(), heading);
+        lastGoodTime = currentTime;
+        lastSignal = new DriveSignal(velocityVector.getX(), velocityVector.getY(), accelVector.getX(), accelVector.getY(), heading);
+        return lastSignal;
     }
 
     // mm the robot has driven along the path

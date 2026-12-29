@@ -216,6 +216,69 @@ public class SimulatorTest {
         SimConfig.defaults().set("robot.mass=12");
     }
 
+    private interface Check {
+        void on(Simulation sim, Report report);
+    }
+
+    // 1 s into the path, with both followers and both things the driver can do
+    private void cutPinpointOut(double seconds, boolean losesPower, Check check) throws IOException {
+        for (String name : new String[] {"FastPath", "SamplePath"}) {
+            // with pod offsets, like AutoTune says to paste them
+            String code = new String(Files.readAllBytes(new File(OPMODES + name + ".java").toPath()), StandardCharsets.UTF_8);
+            String reset = "pinpointDriver.resetPosAndIMU();";
+            assertTrue(code.contains(reset));
+            File file = new File(tmp.newFolder(), name + ".java");
+            Files.write(file.toPath(), code.replace(reset, "pinpointDriver.setOffsets(-84, -168, "
+                    + "org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit.MM);\n" + reset).getBytes(StandardCharsets.UTF_8));
+            Class<? extends OpMode> type = compile(file.getPath());
+            for (boolean zeros : new boolean[] {false, true}) {
+                Simulation sim = run(type, 6, "pinpoint.dropoutStartSeconds=1", "pinpoint.dropoutSeconds=" + seconds,
+                        "pinpoint.dropoutZeros=" + zeros, "pinpoint.dropoutLosesPower=" + losesPower);
+                assertNull(sim.failure());
+                assertTrue(sim.nanPowerCounts().isEmpty());
+                check.on(sim, new Report(sim, name));
+            }
+        }
+    }
+
+    private static boolean powerIsOff(Trace.Sample s) {
+        for (double p : s.power) if (p != 0) return false;
+        return true;
+    }
+
+    @Test public void drivesThroughAShortPinpointDropout() throws IOException {
+        cutPinpointOut(0.05, false, (sim, report) -> {
+            for (double t = 1; t < 1.3; t += 0.01) assertFalse("stopped at " + t, powerIsOff(sampleAt(sim, t)));
+            assertTrue("ended " + report.endError + " mm from the end", report.endError < 10);
+            assertTrue("strayed " + report.maxCrossTrack + " mm from the path", report.maxCrossTrack < 10);
+        });
+    }
+
+    @Test public void stopsDuringALongPinpointDropoutAndFinishesAfter() throws IOException {
+        cutPinpointOut(0.5, false, (sim, report) -> {
+            for (double t = 1.15; t < 1.5; t += 0.01) assertTrue("still driving at " + t, powerIsOff(sampleAt(sim, t)));
+            assertTrue("ended " + report.endError + " mm from the end", report.endError < 10);
+        });
+    }
+
+    @Test public void staysStoppedWhenThePinpointNeverComesBack() throws IOException {
+        cutPinpointOut(20, false, (sim, report) -> assertStaysStopped(sim));
+    }
+
+    @Test public void staysStoppedWhenThePinpointLostPower() throws IOException {
+        cutPinpointOut(0.5, true, (sim, report) -> assertStaysStopped(sim));
+        cutPinpointOut(0.001, true, (sim, report) -> assertStaysStopped(sim)); // no bad reading at all
+    }
+
+    private static void assertStaysStopped(Simulation sim) {
+        Trace.Sample cut = sampleAt(sim, 1);
+        Trace.Sample end = sampleAt(sim, 6);
+        assertEquals(0, end.speed, 1);
+        assertEquals(sampleAt(sim, 3).trueX, end.trueX, 0.1);
+        double rolled = Math.hypot(end.trueX - cut.trueX, end.trueY - cut.trueY);
+        assertTrue("rolled " + rolled + " mm", rolled < 300);
+    }
+
     // the code AutoTune writes, without the "Odyssey | " in front
     private String autoTune(String... settings) throws IOException {
         Class<? extends OpMode> type = compile(OPMODES + "AutoTune.java");

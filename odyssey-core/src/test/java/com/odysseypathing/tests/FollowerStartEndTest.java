@@ -69,6 +69,36 @@ public class FollowerStartEndTest {
         assertEquals(1800, follower.getDistanceRemaining(), 0.1);
     }
 
+    // one NaN used to stay in the PIDs, so every signal after it was NaN too
+    @Test public void aBadPoseDoesNotStayInThePids() {
+        final Pose2d[] pose = {new Pose2d(1200, 5, 0)};
+        Localizer localizer = new Localizer() {
+            @Override public Pose2d getPose() { return pose[0]; }
+            @Override public void update() {}
+        };
+        Path path = straight(3000);
+        Follower follower = new Follower(path, localizer, profileOf(path),
+                new PIDController(0, 0.25, 0.1, 0.001), new PIDController(0, 2.0, 0, 0.001),
+                MIN_DRIVE_SPEED, FLOOR_CUTOFF);
+        Pose2d bad = new Pose2d(Double.NaN, Double.NaN, Double.NaN);
+        double speed = follower.update(0).getForwardVelocity();
+        pose[0] = bad;
+        assertEquals("keeps going at first", speed, follower.update(0.05).getForwardVelocity(), EPS);
+        assertEquals(1200, follower.getDistance(), 0.1);
+        DriveSignal stopped = follower.update(0.2);
+        assertEquals(0, stopped.getForwardVelocity(), 0);
+        assertEquals(0, stopped.getForwardAcceleration(), 0);
+        assertEquals(0, stopped.getTurn(), 0);
+        pose[0] = new Pose2d(1200, 5, 0);
+        assertEquals("carries on after", speed, follower.update(0.3).getForwardVelocity(), EPS);
+    }
+
+    @Test public void waitsForTheFirstGoodPose() {
+        DriveSignal signal = signalAt(straight(3000), Double.NaN);
+        assertEquals(0, signal.getForwardVelocity(), 0);
+        assertEquals(0, signal.getForwardAcceleration(), 0);
+    }
+
     @Test public void profileAccelAtStartIsLaunchAccel() {
         assertEquals(MAX_ACCEL, profileOf(straight(3000)).getTargetTangentialAcceleration(0), EPS);
     }

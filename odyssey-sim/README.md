@@ -59,6 +59,8 @@ fails the way a missing device does on the robot.
   - RUN_TO_POSITION and `setVelocity` (the hub's PIDs) aren't simulated and throw.
 - **Pinpoint.** Odometry with a little noise and heading drift. `resetPosAndIMU()` and `setPos*` work
   as on the robot. Pod setup calls are accepted, but the simulated pods are always set up right.
+  `--set pinpoint.dropoutStartSeconds=1 --set pinpoint.dropoutSeconds=0.5` cuts it out for a while, like a
+  loose data wire. Add `--set pinpoint.dropoutLosesPower=true` for one that lost power.
 - **Time.** Simulated time moves when the OpMode talks to hardware:
   - about 1.8 ms per motor write or voltage read, and 2.5 ms per `pinpoint.update()`;
   - about 1 ms of SDK work per `loop()`;

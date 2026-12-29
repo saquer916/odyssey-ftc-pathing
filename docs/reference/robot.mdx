@@ -65,12 +65,48 @@ PinpointLocalizer localizer = new PinpointLocalizer(pinpointDriver);
 | Method | What it does |
 |---|---|
 | `update()` | Reads the Pinpoint. Call it once at the start of every loop. |
-| `getPose()` | The last position and heading. |
-| `getVelocity()` | The last speed, in field directions. |
+| `getPose()` | The last position and heading, or NaN after a bad reading or a power loss. |
+| `getVelocity()` | The last speed, in field directions, or NaN after a bad reading or a power loss. |
 | `setPose(pose)` | Tells the Pinpoint where the robot is. Wait about 20 ms and call `update()` before you use the new pose. |
 | `resetPosAndIMU()` | Makes this spot (0, 0) with heading 0. Keep the robot still. |
 
 Set up the pods on the driver itself, before you reset it. Auto Tune writes those lines for you.
+
+### When the Pinpoint cuts out
+
+The Pinpoint's driver hides bad readings. It keeps giving the old position, or zeros, even if the cable falls out. `PinpointLocalizer` checks the driver's status in `update()` and gives NaN instead, so the [follower](/reference/path-follower#plan-and-drive) stops the robot after 0.1 s. When the readings are good again, it carries on, unless the Pinpoint [lost power](#when-the-pinpoint-loses-power).
+
+Before you make a path or call `hold()` with the robot's position, check that it isn't NaN:
+
+```java
+Pose2d now = localizer.getPose();
+if (!Double.isNaN(now.getX())) {
+    // use it
+}
+```
+
+If you choose what the driver reads with `setBulkReadScope`, keep `DEVICE_STATUS` in it. Without it, every pose is NaN.
+
+### When the Pinpoint loses power
+
+A Pinpoint that loses power forgets its position and your pod settings. `PinpointLocalizer` sees that the pod offsets are gone and keeps giving NaN, so the robot stays stopped. With only a loose data wire, the Pinpoint still knows where it is, and the robot carries on.
+
+To drive again, put the robot in a spot you know and keep it still. Then set everything up again, with your own numbers:
+
+```java
+pinpointDriver.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+pinpointDriver.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD, GoBildaPinpointDriver.EncoderDirection.FORWARD);
+pinpointDriver.setOffsets(-83.9, -167.8, DistanceUnit.MM);
+localizer.resetPosAndIMU();
+sleep(300);
+localizer.setPose(new Pose2d(300, 1200, -Math.PI / 2));
+```
+
+Use `setPose()` or `resetPosAndIMU()` on the localizer here. If you only set the position on the driver, the pose stays NaN. It also stays NaN if the Pinpoint wasn't back yet, so run these lines again.
+
+<Warning>
+  This only works if you call `setOffsets` with your pod offsets. Without them, Odyssey can't tell a power loss from a loose data wire, and it carries on from the wrong place. Set them before you make the localizer and don't change them later, because new offsets look like a power loss after the next dropout.
+</Warning>
 
 ## Use another kind of odometry
 

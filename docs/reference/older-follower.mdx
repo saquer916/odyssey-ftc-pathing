@@ -46,7 +46,7 @@ drive.drive(follower.update(timer.seconds()));
 | `minDriveSpeed` | 255 mm/s | Keeps the robot from stalling, since the plan starts and ends at 0 |
 | `floorCutoff` | 0 mm | How far from the end `minDriveSpeed` stops counting |
 
-`follower.getDistance()` and `follower.getDistanceRemaining()` work here too.
+`follower.getDistance()` and `follower.getDistanceRemaining()` work here too. It also stops the robot after 0.1 s [without a good pose](/reference/robot#when-the-pinpoint-cuts-out).
 
 <Warning>
   Keep `minDriveSpeed` above `(kA / kV) × maxBrake`, which is about 0.35 × `maxBrake` on our robot. Below that, braking cancels it out near the end, and the robot stops short.

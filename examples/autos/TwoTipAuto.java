@@ -129,6 +129,8 @@ public class TwoTipAuto extends LinearOpMode {
 
     // Straight there, or along a curve that bends toward the points in between.
     private void driveTo(Pose2d goal, Pose2d... bend) {
+        while (opModeIsActive() && Double.isNaN(localizer.getPose().getX())) step(); // wait out a bad reading
+        if (!opModeIsActive()) return;
         Pose2d now = localizer.getPose();
         Vector2d from = new Vector2d(now.getX(), now.getY());
         Vector2d to = new Vector2d(goal.getX(), goal.getY());

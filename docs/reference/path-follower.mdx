@@ -35,7 +35,7 @@ PathFollower follower = new PathFollower(localizer, model, limits, gains);
 
 `seconds` can come from any timer that keeps counting, because only the difference between loops matters. `volts` is the battery voltage from `drive.getVoltage()`.
 
-If the localizer gives a pose that isn't a number (NaN), the last powers stay on. After 0.1 s without a good pose the robot stops, and it carries on when the poses are good again.
+If the localizer gives a pose that isn't a number (NaN), the last powers stay on. After 0.1 s without a good pose the robot stops, and it carries on when the poses are good again. [`PinpointLocalizer`](/reference/robot#when-the-pinpoint-cuts-out) gives NaN when the Pinpoint has a bad reading or a loose cable.
 
 `update()` returns the same array every time and overwrites it on the next call. Before the first `follow()` or `hold()`, all four powers are 0.
 
