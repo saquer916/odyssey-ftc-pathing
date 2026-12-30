@@ -66,10 +66,12 @@ Find what's going wrong below. Most Odyssey problems on a new robot come from a 
   <Accordion title="It stops in the middle of a path and the pose is NaN">
     The Pinpoint isn't giving good readings, so Odyssey stops the robot. Check the cable between the hub and the Pinpoint, at both ends. The robot drives through a dropout of up to 0.1 s, and carries on after a longer one. If the Pinpoint lost power, the robot stays stopped until you [set the position again](/reference/robot#when-the-pinpoint-loses-power).
 
-    Versions 0.4.0 and older don't stop. They keep driving from a wrong position.
+    If the light on the Pinpoint is purple, blue or orange, it can't see one of the pods. Check both pod cables, then [set the position again](/reference/robot#when-a-pod-comes-unplugged).
+
+    Versions 0.4.0 and older don't stop. They keep driving from a wrong position. Version 0.5.0 stops, but not for an unplugged pod.
   </Accordion>
   <Accordion title="The pose is always NaN">
-    Check the Pinpoint's cable first. If you call `setBulkReadScope`, add `DEVICE_STATUS` to it.
+    Look at the light on the Pinpoint. If it's purple, blue or orange, it can't see one of the pods, so check both pod cables. If it's green, check the cable to the hub. If you call `setBulkReadScope`, add `DEVICE_STATUS` to it.
   </Accordion>
   <Accordion title="Path has no length">
     The path starts and ends in the same spot, or you made it from a pose that was NaN. [Check the pose](/reference/robot#when-the-pinpoint-cuts-out) before you use it. To turn on the spot, use [`hold()`](/guides/first-auto#turn-on-the-spot).

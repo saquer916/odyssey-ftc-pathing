@@ -190,6 +190,55 @@ public class PinpointLocalizerTest {
         assertAt(700);
     }
 
+    private static final GoBildaPinpointDriver.DeviceStatus[] FAULTS = {
+            GoBildaPinpointDriver.DeviceStatus.FAULT_X_POD_NOT_DETECTED,
+            GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED,
+            GoBildaPinpointDriver.DeviceStatus.FAULT_NO_PODS_DETECTED,
+            GoBildaPinpointDriver.DeviceStatus.FAULT_IMU_RUNAWAY};
+
+    @Test public void noPoseAfterAPodIsUnpluggedUntilItIsSet() {
+        for (GoBildaPinpointDriver.DeviceStatus fault : FAULTS) {
+            start();
+            loops(30);
+            assertAt(500);
+            pinpoint.state = fault;
+            loops(1);
+            assertNoPose();
+            loops(40);
+            localizer.setPose(new Pose2d(700, 0, 0)); // the pod is still out
+            loops(1);
+            assertNoPose();
+            pinpoint.state = GoBildaPinpointDriver.DeviceStatus.READY;
+            loops(100);
+            assertNoPose();
+            localizer.setPose(new Pose2d(700, 0, 0));
+            loops(1);
+            assertAt(700);
+        }
+    }
+
+    @Test public void carriesOnAfterAPodBlip() {
+        for (GoBildaPinpointDriver.DeviceStatus fault : FAULTS) {
+            start();
+            loops(30);
+            pinpoint.state = fault;
+            loops(2);
+            assertNoPose();
+            pinpoint.state = GoBildaPinpointDriver.DeviceStatus.READY;
+            loops(1);
+            assertAt(500);
+        }
+    }
+
+    @Test public void aPodThatIsPluggedInDuringInitIsFine() {
+        pinpoint.state = GoBildaPinpointDriver.DeviceStatus.FAULT_Y_POD_NOT_DETECTED;
+        loops(100);
+        assertNoPose();
+        pinpoint.state = GoBildaPinpointDriver.DeviceStatus.READY;
+        loops(1);
+        assertAt(500);
+    }
+
     // the rest must not look like a power loss
 
     @Test public void aLooseWireIsNotAPowerLoss() {
