@@ -68,6 +68,12 @@ public class PathTable {
             double dot = tx[j] * tx[j + 1] + ty[j] * ty[j + 1];
             turn[j] = Math.abs(Math.atan2(cross, dot));
         }
+        // Right next to a doubled control point the curvature goes to infinity, but only for a tiny bit. So it can't be
+        // more than what the direction really changes from one sample to the next.
+        for (int j = 0; j <= last; j++) {
+            double most = Math.max(turn[Math.min(j, last - 1)], turn[Math.max(0, j - 1)]) / step;
+            curvature[j] = Math.max(-most, Math.min(most, curvature[j]));
+        }
         differentiate(heading, headingRate);
         differentiate(headingRate, headingBend);
     }

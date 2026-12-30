@@ -65,8 +65,8 @@ PinpointLocalizer localizer = new PinpointLocalizer(pinpointDriver);
 | Method | What it does |
 |---|---|
 | `update()` | Reads the Pinpoint. Call it once at the start of every loop. |
-| `getPose()` | The last position and heading, or NaN after a bad reading or a power loss. |
-| `getVelocity()` | The last speed, in field directions, or NaN after a bad reading or a power loss. |
+| `getPose()` | The last position and heading, or NaN after a bad reading, a power loss or an unplugged pod. |
+| `getVelocity()` | The last speed, in field directions, or NaN after a bad reading, a power loss or an unplugged pod. |
 | `setPose(pose)` | Tells the Pinpoint where the robot is. Wait about 20 ms and call `update()` before you use the new pose. |
 | `resetPosAndIMU()` | Makes this spot (0, 0) with heading 0. Keep the robot still. |
 
@@ -86,6 +86,16 @@ if (!Double.isNaN(now.getX())) {
 ```
 
 If you choose what the driver reads with `setBulkReadScope`, keep `DEVICE_STATUS` in it. Without it, every pose is NaN.
+
+### When a pod comes unplugged
+
+Without one of its pods, the Pinpoint thinks the robot stands still in that direction. `PinpointLocalizer` gives NaN then, so the robot stops. If the pod was out for more than about 0.05 s, the robot moved without it and the position is wrong. So the pose stays NaN even when the pod is back, until you call `setPose()` or `resetPosAndIMU()` on the localizer.
+
+The Pinpoint has to see both pods, or every pose is NaN. Its light is green when everything is fine, purple when it sees no pods, blue when the X pod is missing and orange when the Y pod is missing.
+
+<Warning>
+  Version 0.5.0 and older don't notice an unplugged pod. The robot keeps driving, up to full power.
+</Warning>
 
 ### When the Pinpoint loses power
 

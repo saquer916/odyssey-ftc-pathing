@@ -15,8 +15,11 @@ public class PinpointLocalizer implements Localizer {
 
     private GoBildaPinpointDriver pinpointDriver;
     private final ElapsedTime sinceUpdate = new ElapsedTime();
+    private final ElapsedTime sincePods = new ElapsedTime(); // since the pods were fine
+    private boolean podsWorked;
     private boolean badReading;
     private boolean lostPower;
+    private boolean lostTrack; // a pod missed part of the way
     private float xOffset; // mm, what the Pinpoint had while it worked
     private float yOffset;
     private boolean offsetsKnown;
@@ -26,10 +29,10 @@ public class PinpointLocalizer implements Localizer {
         this.pinpointDriver = pinpointDriver;
     }
 
-    // NaN while the Pinpoint gives no good readings, or after it lost power, so PathFollower knows to stop
+    // NaN while the Pinpoint gives no good readings, and after it lost power or a pod, so PathFollower knows to stop
     @Override
     public Pose2d getPose() {
-        if (badReading || lostPower) return new Pose2d(Double.NaN, Double.NaN, Double.NaN);
+        if (badReading || lostPower || lostTrack) return new Pose2d(Double.NaN, Double.NaN, Double.NaN);
         double x = pinpointDriver.getPosX(DistanceUnit.MM);
         double y = pinpointDriver.getPosY(DistanceUnit.MM);
         double heading = pinpointDriver.getHeading(AngleUnit.RADIANS);
@@ -39,7 +42,7 @@ public class PinpointLocalizer implements Localizer {
     // The Pinpoint measures this itself, much cleaner than comparing two poses one loop apart.
     @Override
     public Velocity2d getVelocity() {
-        if (badReading || lostPower) return new Velocity2d(Double.NaN, Double.NaN, Double.NaN);
+        if (badReading || lostPower || lostTrack) return new Velocity2d(Double.NaN, Double.NaN, Double.NaN);
         return new Velocity2d(
                 pinpointDriver.getVelX(DistanceUnit.MM),
                 pinpointDriver.getVelY(DistanceUnit.MM),
@@ -65,8 +68,9 @@ public class PinpointLocalizer implements Localizer {
         // firmware 3. Only the status shows it, and only right here: getDeviceVersion() can change it.
         GoBildaPinpointDriver.DeviceStatus status = pinpointDriver.getDeviceStatus();
         boolean wasBad = badReading;
-        badReading = status == GoBildaPinpointDriver.DeviceStatus.FAULT_BAD_READ
-                || status == GoBildaPinpointDriver.DeviceStatus.NOT_READY;
+        badReading = status != GoBildaPinpointDriver.DeviceStatus.READY
+                && status != GoBildaPinpointDriver.DeviceStatus.CALIBRATING;
+        checkPods(status);
         // It calibrates for 0.25 s after it gets power, so this can't miss it in between.
         boolean mayHaveLostPower = wasBad || lostPower || status == GoBildaPinpointDriver.DeviceStatus.CALIBRATING
                 || sinceUpdate.seconds() > 0.2;
@@ -74,6 +78,18 @@ public class PinpointLocalizer implements Localizer {
         if (badReading) return;
         if (!offsetsKnown) learnOffsets();
         else if (mayHaveLostPower) checkPower();
+    }
+
+    // Without a pod, the Pinpoint thinks the robot stands still in that direction. So after more than a short blip, the
+    // position is wrong even when the pod is back.
+    private void checkPods(GoBildaPinpointDriver.DeviceStatus status) {
+        if (!badReading) {
+            sincePods.reset();
+            podsWorked |= status == GoBildaPinpointDriver.DeviceStatus.READY;
+        } else if (status != GoBildaPinpointDriver.DeviceStatus.FAULT_BAD_READ
+                && status != GoBildaPinpointDriver.DeviceStatus.NOT_READY) {
+            lostTrack |= podsWorked && sincePods.seconds() > 0.05;
+        }
     }
 
     // Two reads that agree, a few loops apart: one can fail, or come before the Pinpoint has the new offsets.
@@ -105,7 +121,9 @@ public class PinpointLocalizer implements Localizer {
 
     // During a bad reading the Pinpoint may not have gotten it, so that doesn't count.
     private void positionIsSet() {
-        if (badReading || !lostPower) return;
+        if (badReading) return;
+        lostTrack = false;
+        if (!lostPower) return;
         lostPower = false;
         forgetOffsets();
     }
