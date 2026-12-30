@@ -329,6 +329,18 @@ public class SimulatorTest {
         assertEquals(-168, Double.parseDouble(offsets.group(2)), 1);
     }
 
+    @Test
+    public void autoTuneWaitsBeforeItDrivesFarSoAPersonCanStopIt() throws IOException {
+        // left and right motor names mixed up, so forward is backward
+        Simulation sim = run(compile(OPMODES + "AutoTune.java"), 10, "hw.leftFront=rightFront", "hw.rightFront=leftFront",
+                "hw.leftBack=rightBack", "hw.rightBack=leftBack");
+        assertNull(sim.failure());
+        for (double t = 7; t < 10; t += 0.1) {
+            assertTrue("driving at " + t, powerIsOff(sampleAt(sim, t)));
+            assertTrue("already at " + sampleAt(sim, t).trueX, sampleAt(sim, t).trueX > -200);
+        }
+    }
+
     // reacts 45 ms late, sticks when it stops and scrubs when it turns
     private static final String[] LATE = {"motor.delayMs=30", "pinpoint.delayMs=15", "drive.turnScrubNm=1",
             "motor.stiction=1.3", "robot.lXmm=150", "robot.lYmm=155", "robot.massKg=9.8", "robot.inertiaKgM2=0.25"};

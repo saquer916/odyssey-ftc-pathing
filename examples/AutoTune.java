@@ -88,6 +88,7 @@ public class AutoTune extends LinearOpMode {
         while (opModeInInit()) {
             pinpoint.update();
             telemetry.addLine("Drives by itself for about 40 s. Needs 2 m clear in front, 0.5 m around it.");
+            telemetry.addLine("Watch the first moves: a little forward, then a little left.");
             telemetry.addData("Pinpoint", pinpoint.getDeviceStatus());
             telemetry.update();
         }
@@ -163,7 +164,13 @@ public class AutoTune extends LinearOpMode {
             yReversed = moved.getY() < 0;
         }
         pinpoint.setEncoderDirections(direction(xReversed), direction(yReversed));
-        rest(200);
+        // Mixed-up motor names look just like a pod that's mounted backward, so only a person can tell.
+        for (int i = 0; i < 8; i++) {
+            say("Did it go forward, then left? If not, press stop now.\n"
+                    + "Backward: the left and right motor names are mixed up.\n"
+                    + "Right: the front and back motor names are mixed up.");
+            rest(500);
+        }
     }
 
     // drives until a pod has seen 80 mm, and returns how far it went from the robot's view
@@ -497,6 +504,7 @@ public class AutoTune extends LinearOpMode {
             telemetry.addLine(code);
             if (!calm) telemetry.addLine("It still wobbles a bit. Check for loose wheels, pods or a loose Pinpoint, then run this again.");
             telemetry.addLine("To check, push the robot 1 m forward. X should say about 1000, and Y goes up to the left.");
+            telemetry.addLine("If X goes down, the left and right motor names are mixed up. If Y goes down, it's front and back.");
             telemetry.addData("X", "%.0f", pose().getX());
             telemetry.addData("Y", "%.0f", pose().getY());
             telemetry.update();

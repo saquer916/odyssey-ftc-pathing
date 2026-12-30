@@ -12,7 +12,7 @@ Auto Tune is an OpMode that measures everything Odyssey needs to know about your
 | Step | What the robot does | What it finds |
 |---|---|---|
 | 1 | Turns one wheel at a time | Which motors are reversed |
-| 2 | Drives a little forward, then left | Which way each odometry pod counts |
+| 2 | Drives a little forward, then left, and waits 4 seconds | Which way each odometry pod counts |
 | 3 | Spins once left and once right | How far the pods are from the middle of the robot |
 | 4 | Drives forward and back at two powers | `kS`, `kV` and `kA` |
 | 5 | Turns back and forth | `lX` and `lY`, what turning takes, and how late the robot reacts |
@@ -22,6 +22,15 @@ Auto Tune is an OpMode that measures everything Odyssey needs to know about your
 `kS` is the power it takes to get the robot moving, `kV` is how much more it takes to go faster, and `kA` is how much it takes to speed up. [How Odyssey drives](/concepts/how-it-works) shows what they do.
 
 Every robot reacts a little late. The hub takes time to send the power, the gears have some slack, and the Pinpoint's reading is already a bit old. If Odyssey pushes hard on old readings, the robot turns too far, turns back too far, and wobbles. So Auto Tune measures the delay, and [`delay()`](/reference/settings#followergains) makes Odyssey correct as hard as your robot can take, but not harder.
+
+## Watch the first moves
+
+In step 2, the robot should go a little forward and then a little left. If it doesn't, press stop during the 4 seconds it waits:
+
+- **It went backward:** the left and right motor names are mixed up.
+- **It went right:** the front and back motor names are mixed up.
+
+Fix the names in the robot configuration and run Auto Tune again. It can't notice this by itself, because a pod that's mounted backward gives the same numbers. If you don't stop a robot that goes backward, it drives more than a meter the wrong way next. The code it writes is wrong then too.
 
 ## What you get
 
@@ -58,6 +67,8 @@ When Auto Tune is done, it shows X and Y while you push the robot by hand:
 
 - Push the robot 1 m forward. X should say about 1000.
 - Push it to the left. Y should go up.
+
+If X goes down, the left and right motor names are mixed up. If Y goes down, it's the front and back ones.
 
 If X says about 670 or 1500, `PODS` is set to the wrong kind. Change it and run Auto Tune again.
 
