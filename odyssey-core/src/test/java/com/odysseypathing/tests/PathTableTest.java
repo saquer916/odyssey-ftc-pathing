@@ -2,8 +2,11 @@ package com.odysseypathing.tests;
 
 import static org.junit.Assert.*;
 
+import com.odysseypathing.control.MecanumModel;
 import com.odysseypathing.geometry.Vector2d;
 import com.odysseypathing.path.BezierCurve;
+import com.odysseypathing.path.MotionLimits;
+import com.odysseypathing.path.MotionProfile;
 import com.odysseypathing.path.Path;
 import com.odysseypathing.path.PathTable;
 import com.odysseypathing.path.heading.ConstantInterpolator;
@@ -140,6 +143,21 @@ public class PathTableTest {
             assertEquals(s, table.getPoint(s).getX(), 0.05);
             assertEquals(0, table.getCurvature(s), 1e-9);
         }
+    }
+
+    // Both curves are equally long, so a sample lands almost exactly on the join, where the curvature is infinite.
+    @Test public void curvesThatMeetAtDoubledPointsAreNotASharpCorner() {
+        Vector2d join = new Vector2d(500, 500);
+        Path path = new Path(
+                new BezierCurve(new Vector2d(0, 0), new Vector2d(250, 0), join, join, new ConstantInterpolator(0)),
+                new BezierCurve(join, join, new Vector2d(750, 1000), new Vector2d(1000, 1000), new ConstantInterpolator(0)));
+        PathTable table = new PathTable(path, 5, 0, 0);
+        for (double s = 0; s <= table.getLength(); s += 1) {
+            assertTrue("curvature " + table.getCurvature(s) + " at " + s, Math.abs(table.getCurvature(s)) < 0.02);
+        }
+        MotionProfile plan = new MotionProfile(path, new MecanumModel(0.1127, 0.000444, 0.000154, 140.25, 221.75),
+                new MotionLimits(), 12.5);
+        assertTrue("takes " + plan.getDuration() + " s", plan.getDuration() < 2);
     }
 
     @Test(expected = IllegalArgumentException.class) public void pathWithoutLengthIsRefused() {
