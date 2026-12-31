@@ -14,6 +14,7 @@ public class PathPoints {
 
     private final double size; // of the field
     private final List<Vector2d> points = new ArrayList<>();
+    private List<Vector2d> grabbed; // the points when the drag started
 
     public PathPoints(double size, Vector2d p0, Vector2d p1, Vector2d p2, Vector2d p3) {
         this.size = size;
@@ -42,6 +43,7 @@ public class PathPoints {
 
     // carries on a sixth of the way around the field, so it doesn't start out through the hive in the middle
     public void addCurve() {
+        grabbed = null;
         Vector2d end = points.get(points.size() - 1);
         Vector2d control = opposite(end, points.get(points.size() - 2), 500);
         Vector2d middle = new Vector2d(size / 2, size / 2);
@@ -58,10 +60,20 @@ public class PathPoints {
 
     public void removeCurve() {
         if (getCurveCount() < 2) return;
+        grabbed = null;
         for (int i = 0; i < 3; i++) points.remove(points.size() - 1);
     }
 
+    // Call when a drag starts. Until the next one, every move() is from here, so what the edge of the field cuts off
+    // comes back when you drag back.
+    public void grab() {
+        grabbed = new ArrayList<>(points);
+    }
+
     public void move(int i, Vector2d to) {
+        if (grabbed != null) {
+            for (int k = 0; k < points.size(); k++) points.set(k, grabbed.get(k));
+        }
         Vector2d old = points.get(i);
         Vector2d now = inside(to);
         points.set(i, now);

@@ -148,6 +148,7 @@ public class Main extends Application {
         circle.setOnMousePressed(e -> {
             dragDelta[0] = circle.getCenterX() - e.getX();
             dragDelta[1] = circle.getCenterY() - e.getY();
+            points.grab();
         });
 
         circle.setOnMouseDragged(e -> {

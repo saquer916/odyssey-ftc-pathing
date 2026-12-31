@@ -62,4 +62,45 @@ public class PathPointsTest {
             }
         }
     }
+
+    // like the mouse does it, in small steps
+    private static void drag(PathPoints p, int i, Vector2d... stops) {
+        p.grab();
+        for (Vector2d stop : stops) {
+            Vector2d from = p.get(i);
+            for (int n = 1; n <= 20; n++) p.move(i, from.add(stop.subtract(from).scale(n / 20.0)));
+        }
+    }
+
+    @Test
+    public void draggingToAnyEdgeAndBackChangesNothing() {
+        Vector2d[] outside = {new Vector2d(500, 5000), new Vector2d(500, -900), new Vector2d(-900, 1500),
+                new Vector2d(5000, 1500), new Vector2d(5000, 5000)};
+        for (Vector2d out : outside) {
+            PathPoints p = start();
+            p.addCurve();
+            p.addCurve();
+            for (int i = 0; i < p.size(); i++) {
+                PathPoints before = start();
+                before.addCurve();
+                before.addCurve();
+                drag(p, i, out, before.get(i));
+                assertUsable(p);
+                for (int k = 0; k < p.size(); k++) {
+                    assertEquals("point " + k + " after dragging " + i, 0, p.get(k).subtract(before.get(k)).getMagnitude(), 1e-6);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void theNextDragStartsFromWhereTheLastOneEnded() {
+        PathPoints p = start();
+        p.addCurve();
+        drag(p, 3, new Vector2d(900, 2400));
+        Vector2d control = p.get(2);
+        drag(p, 6, new Vector2d(1500, 1500));
+        assertEquals(0, p.get(3).subtract(new Vector2d(900, 2400)).getMagnitude(), 1e-6);
+        assertEquals(0, p.get(2).subtract(control).getMagnitude(), 1e-6);
+    }
 }
