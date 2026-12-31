@@ -5,7 +5,7 @@ how fast to drive along it (respecting acceleration, braking and how sharp the c
 drives it with kS / kV / kA feedforward plus PID corrections, using a goBILDA Pinpoint for
 odometry. It comes with a simulator that runs your OpModes on a model of the robot.
 
-Created by [saquer916](https://github.com/saquer916) and [0997udan](https://github.com/0997udan).
+Created by [saquer916](https://github.com/saquer916) and [0997udan](https://github.com/0997udan), part of FTC team 38285 Legions.
 
 ## Add it to your project
 
