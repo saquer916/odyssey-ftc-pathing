@@ -83,9 +83,10 @@ final class Report {
             if (target != null) {
                 double d = distanceToPaths(s.trueX, s.trueY);
                 maxCrossTrack = Double.isNaN(maxCrossTrack) ? d : Math.max(maxCrossTrack, d);
-                if (Double.isNaN(arrivalTime) && Math.hypot(s.trueX - target[0], s.trueY - target[1]) <= ARRIVAL_TOLERANCE_MM) {
-                    arrivalTime = s.time;
-                }
+                // only counts if it stays there, an auto can also start or pass by where it ends
+                boolean there = Math.hypot(s.trueX - target[0], s.trueY - target[1]) <= ARRIVAL_TOLERANCE_MM;
+                if (!there) arrivalTime = Double.NaN;
+                else if (Double.isNaN(arrivalTime)) arrivalTime = s.time;
             }
         }
         if (minBattery == Double.POSITIVE_INFINITY) minBattery = last.battery;
@@ -171,7 +172,7 @@ final class Report {
 
     private String arrivalText() {
         return Double.isNaN(arrivalTime)
-                ? String.format(Locale.US, "never got within %.0f mm of the end", ARRIVAL_TOLERANCE_MM)
+                ? String.format(Locale.US, "didn't end up within %.0f mm of the end", ARRIVAL_TOLERANCE_MM)
                 : String.format(Locale.US, "within %.0f mm of the end at %.2f s", ARRIVAL_TOLERANCE_MM, arrivalTime);
     }
 

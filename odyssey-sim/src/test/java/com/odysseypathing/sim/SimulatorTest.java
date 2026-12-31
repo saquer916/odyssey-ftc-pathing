@@ -409,4 +409,49 @@ public class SimulatorTest {
         assertTrue(autoTune("motor.frictionN=16").contains("stopped: leftFront didn't turn the robot"));
         assertTrue(autoTune("hw.leftFront=leftBack", "hw.leftBack=leftFront").contains("in each other's ports"));
     }
+
+    // FastPath, and then straight back to the start
+    private Report outAndBack(boolean comesBack) throws IOException {
+        String code = new String(Files.readAllBytes(new File(OPMODES + "FastPath.java").toPath()), StandardCharsets.UTF_8);
+        code = replaced(code, "private MotionProfile plan;", "private MotionProfile plan; private Path back; private MotionProfile backPlan;");
+        code = replaced(code, "plan = follower.plan(path, drive.getVoltage());", "plan = follower.plan(path, drive.getVoltage());"
+                + "back = new Path(new BezierCurve(new Vector2d(1000, 800), new Vector2d(667, 533), new Vector2d(333, 267),"
+                + " new Vector2d(0, 0), new ConstantInterpolator(Math.PI / 2)));"
+                + "backPlan = follower.plan(back, drive.getVoltage());");
+        if (comesBack) {
+            code = replaced(code, "finishTime == 0) finishTime = timer.seconds();",
+                    "finishTime == 0) { finishTime = timer.seconds(); follower.follow(backPlan); }");
+        }
+        File file = new File(tmp.newFolder(), "FastPath.java");
+        Files.write(file.toPath(), code.getBytes(StandardCharsets.UTF_8));
+        Simulation sim = run(OpModeCompiler.compile(file, tmp.newFolder()), 12);
+        assertNull(sim.failure());
+        Report report = new Report(sim, "OutAndBack");
+        assertEquals(2, report.paths.size());
+        return report;
+    }
+
+    private static String replaced(String code, String from, String to) {
+        assertTrue(from + " isn't in FastPath", code.contains(from));
+        return code.replace(from, to);
+    }
+
+    @Test
+    public void arrivalIsWhenTheRobotGotBackAndStayed() throws IOException {
+        Report report = outAndBack(true);
+        assertTrue("ended " + report.endError + " mm from the end", report.endError < 10);
+        assertTrue("arrived at " + report.arrivalTime, report.arrivalTime > 5 && report.arrivalTime < 11);
+    }
+
+    @Test
+    public void noArrivalWhenTheRobotNeverComesBack() throws IOException {
+        Report report = outAndBack(false);
+        assertTrue(report.endError > 1000);
+        assertTrue("arrived at " + report.arrivalTime, Double.isNaN(report.arrivalTime));
+    }
+
+    @Test
+    public void arrivalOfAOneWayPathIsTheFirstTimeThere() throws IOException {
+        assertEquals(4.08, new Report(run(compile(OPMODES + "FastPath.java"), 6), "FastPath").arrivalTime, 0.02);
+    }
 }
