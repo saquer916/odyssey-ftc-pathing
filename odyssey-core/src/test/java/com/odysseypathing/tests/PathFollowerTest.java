@@ -355,4 +355,32 @@ public class PathFollowerTest {
         assertTrue(turnPower(0.01, 0.1) < turnPower(0.01, 0.05));
         assertTrue("a slow loop is a delay too", turnPower(0.05, 0) < 0.8 * quick);
     }
+
+    @Test
+    public void endErrorIsForTheNewPathRightAway() {
+        PathFollower f = follower();
+        f.follow(straight(0, 500), VOLTS);
+        run(f, 3);
+        assertTrue(f.isDone());
+        f.follow(straight(500, 2000), VOLTS);
+        assertEquals(1500, f.getEndError(), 15);
+        f.hold(new Pose2d(robot.x, robot.y + 200, 0));
+        assertEquals(200, f.getEndError(), 1e-6);
+    }
+
+    @Test
+    public void endErrorIsNotAnOldNumberWithoutAPose() {
+        PathFollower f = follower();
+        f.follow(straight(0, 500), VOLTS);
+        run(f, 3);
+        robot.badPose = true;
+        f.follow(straight(500, 2000), VOLTS);
+        assertTrue(Double.isNaN(f.getEndError()));
+    }
+
+    private static Path straight(double from, double to) {
+        double third = (to - from) / 3;
+        return new Path(new BezierCurve(new Vector2d(from, 0), new Vector2d(from + third, 0),
+                new Vector2d(to - third, 0), new Vector2d(to, 0), new ConstantInterpolator(0)));
+    }
 }

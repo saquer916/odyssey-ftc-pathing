@@ -101,6 +101,7 @@ public class PathFollower {
         sumY = 0;
         sumTurn = 0;
         settledSince = Double.NaN;
+        measureEndError(localizer.getPose()); // otherwise it's still the old path's
     }
 
     // Call localizer.update() first. Returns powers for MecanumDrive.setPowers(), in an array the next call reuses.
@@ -349,7 +350,9 @@ public class PathFollower {
         return keep < 1 || biggest > 1;
     }
 
-    private void checkSettled(Pose2d pose, double time) {
+    // NaN without a good pose
+    private void measureEndError(Pose2d pose) {
+        if (pose == null) pose = new Pose2d(Double.NaN, Double.NaN, Double.NaN);
         double endX;
         double endY;
         double endHeading;
@@ -365,6 +368,10 @@ public class PathFollower {
         }
         positionError = Math.hypot(endX - pose.getX(), endY - pose.getY());
         headingError = Math.abs(normalizeAngle(endHeading - pose.getHeading()));
+    }
+
+    private void checkSettled(Pose2d pose, double time) {
+        measureEndError(pose);
         // A path can end where it starts, so the plan has to be at the end too.
         boolean planned = profile == null || clock >= profile.getDuration();
         boolean there = planned && positionError < gains.doneDistance && headingError < gains.doneHeading
