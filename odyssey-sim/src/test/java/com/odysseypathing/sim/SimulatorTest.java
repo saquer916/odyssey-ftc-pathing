@@ -199,6 +199,15 @@ public class SimulatorTest {
         assertEquals("stopped", last.phase);
     }
 
+    @Test
+    public void measuringOpModesRunWhateverTheHubIsCalled() throws IOException {
+        for (String name : new String[] {"StaticCoefficientOpMode.java", "kAOpMode.java"}) {
+            Class<? extends OpMode> type = compile(OPMODES + name);
+            assertNull(name, run(type, 1).failure());
+            assertNull(name, run(type, 1, "hw.voltageSensor=MyHub").failure());
+        }
+    }
+
     @Test public void compileErrorsAreReported() throws IOException {
         File broken = tmp.newFile("Broken.java");
         Files.write(broken.toPath(), Collections.singletonList(

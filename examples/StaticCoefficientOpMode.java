@@ -5,7 +5,6 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
@@ -16,7 +15,6 @@ public class StaticCoefficientOpMode extends OpMode {
     private DcMotorEx backLeft;
     private DcMotorEx backRight;
     private ElapsedTime runtime = new ElapsedTime();
-    private VoltageSensor voltageSensor;
     private GoBildaPinpointDriver localizer;
     private double power = 0.1;
     private double finalVelocity = 0.0;
@@ -40,8 +38,6 @@ public class StaticCoefficientOpMode extends OpMode {
 
         localizer = hardwareMap.get(GoBildaPinpointDriver.class, "localizer");
         localizer.resetPosAndIMU();
-
-        voltageSensor = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
         frontLeft.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
         frontRight.setMode(DcMotorEx.RunMode.RUN_WITHOUT_ENCODER);
