@@ -5,6 +5,8 @@ how fast to drive along it (respecting acceleration, braking and how sharp the c
 drives it with kS / kV / kA feedforward plus PID corrections, using a goBILDA Pinpoint for
 odometry. It comes with a simulator that runs your OpModes on a model of the robot.
 
+Created by [saquer916](https://github.com/saquer916) and [0997udan](https://github.com/0997udan).
+
 ## Add it to your project
 
 Odyssey is on JitPack, so you don't have to download or copy anything. Open
