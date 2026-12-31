@@ -51,6 +51,8 @@ If the localizer gives a pose that isn't a number (NaN), the last powers stay on
 
 During `hold()`, the distances and the progress are 0, and `getEndError()` is the distance to the pose you asked for.
 
+Right after `follow()` or `hold()`, before the first `update()`, `getEndError()` is already for the new path or pose. It uses the localizer's last pose, and it's NaN if that isn't a good one. Before the first `follow()` or `hold()` it's 0.
+
 <Tip>
   If something blocks the robot, `isDone()` might never turn true. Give every path a time limit, like `plan.getDuration() + 1` seconds.
 </Tip>
